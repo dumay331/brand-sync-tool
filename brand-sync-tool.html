@@ -1,0 +1,2526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>品牌作战协同平台</title>
+<style>
+  :root {
+    --primary: #1a1a2e;
+    --accent: #e94560;
+    --accent2: #0f3460;
+    --gold: #f5a623;
+    --teal: #00b4d8;
+    --green: #06d6a0;
+    --purple: #845ec2;
+    --orange: #ff6b35;
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #6e7681;
+    --sidebar-w: 260px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ===== LAYOUT ===== */
+  .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .top-bar { background: var(--primary); border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 16px; flex-shrink: 0; z-index: 100; }
+  .top-bar .logo { font-size: 18px; font-weight: 700; color: var(--accent); letter-spacing: 1px; white-space: nowrap; }
+  .top-bar .logo span { color: var(--text); }
+  .campaign-selector { flex: 1; max-width: 400px; }
+  .campaign-selector select { width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 6px; font-size: 14px; cursor: pointer; }
+  .top-actions { display: flex; gap: 8px; margin-left: auto; }
+  .btn { padding: 6px 16px; border-radius: 6px; font-size: 13px; cursor: pointer; border: none; font-weight: 500; transition: all .2s; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #c73650; }
+  .btn-outline { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-ghost { background: transparent; color: var(--text2); }
+  .btn-ghost:hover { color: var(--text); background: var(--surface2); }
+
+  .main { display: flex; flex: 1; overflow: hidden; }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar { width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto; }
+  .sidebar-section { padding: 16px; border-bottom: 1px solid var(--border); }
+  .sidebar-title { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 10px; }
+  .view-tabs { display: flex; flex-direction: column; gap: 2px; }
+  .view-tab { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--text2); transition: all .15s; }
+  .view-tab:hover { background: var(--surface2); color: var(--text); }
+  .view-tab.active { background: rgba(233,69,96,.15); color: var(--accent); }
+  .view-tab .icon { font-size: 16px; width: 20px; text-align: center; }
+  .dept-list { display: flex; flex-direction: column; gap: 4px; }
+  .dept-item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--text2); transition: all .15s; }
+  .dept-item:hover { background: var(--surface2); color: var(--text); }
+  .dept-item.active { color: var(--text); }
+  .dept-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dept-count { margin-left: auto; font-size: 11px; background: var(--surface2); padding: 1px 6px; border-radius: 10px; }
+
+  /* ===== CONTENT AREA ===== */
+  .content { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+
+  /* ===== STRATEGY BANNER ===== */
+  .strategy-banner { background: linear-gradient(135deg, #0f3460 0%, #1a1a2e 60%, #16213e 100%); border-bottom: 1px solid var(--border); padding: 20px 28px; flex-shrink: 0; }
+  .strategy-banner .campaign-name { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .strategy-banner .campaign-name .tag { font-size: 12px; background: var(--accent); padding: 2px 8px; border-radius: 4px; margin-left: 10px; vertical-align: middle; font-weight: 500; }
+  .strategy-banner .meta { font-size: 13px; color: var(--text2); margin-bottom: 16px; }
+  /* BSC banner - 紧凑横向铺展 */
+  .bsc-section { display: flex; flex-direction: row; gap: 6px; }
+  .bsc-dim { display: flex; align-items: stretch; gap: 6px; flex: 1; min-width: 0; }
+  .bsc-dim-header { display: flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 8px; flex-shrink: 0; width: 88px; }
+  .bsc-dim-icon { font-size: 14px; }
+  .bsc-dim-label { font-size: 10px; font-weight: 700; line-height: 1.2; }
+  .bsc-dim-sub { font-size: 8px; opacity: .7; line-height: 1.2; }
+  .bsc-kpis { display: flex; gap: 4px; flex: 1; min-width: 0; align-items: stretch; }
+  .kpi-card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 8px; padding: 6px 8px; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; cursor: pointer; transition: background .15s; position: relative; }
+  .kpi-card:hover { background: rgba(255,255,255,.09); }
+  .kpi-card-value { font-size: 15px; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-card-label { font-size: 9px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .kpi-card-progress { margin-top: 3px; height: 2px; background: rgba(255,255,255,.1); border-radius: 1px; overflow: hidden; }
+  .kpi-card-pct { font-size: 8px; color: var(--text3); margin-top: 1px; }
+  .kpi-empty { font-size: 9px; color: var(--text3); text-align: center; padding: 0 4px; display: flex; align-items: center; opacity: .5; }
+  .kpi-value.up { color: var(--green); }
+  .kpi-value.warn { color: var(--gold); }
+  /* KPI 编辑弹窗 */
+  .kpi-edit-grid { display: grid; grid-template-columns: 90px 1fr 100px 60px; gap: 8px 10px; align-items: center; margin: 10px 0 16px; }
+  .kpi-edit-grid .kpi-row { display: contents; }
+  .kpi-edit-grid label { font-size: 11px; color: var(--text3); }
+  .kpi-edit-grid input, .kpi-edit-grid select { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; color: var(--text); font-size: 12px; width: 100%; box-sizing: border-box; }
+  .kpi-edit-grid input:focus, .kpi-edit-grid select:focus { outline: none; border-color: var(--accent); }
+  .kpi-edit-grid .del-btn { color: var(--accent); cursor: pointer; font-size: 14px; text-align: center; }
+  .kpi-edit-grid .del-btn:hover { color: var(--red); }
+
+  /* ===== OBJECTIVE TREE + MATRIX VIEW ===== */
+  .view-container { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+  .view-content { flex: 1; overflow: auto; padding: 20px 28px; }
+  
+  /* view toggler */
+  .view-toggle-bar { display: flex; gap: 4px; padding: 12px 28px; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; align-items: center; }
+  .vt-btn { padding: 5px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--text2); transition: all .15s; }
+  .vt-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .vt-sep { width: 1px; background: var(--border); height: 20px; margin: 0 6px; }
+  .progress-summary { margin-left: auto; font-size: 13px; color: var(--text2); }
+  .progress-summary strong { color: var(--gold); }
+
+  /* HIDDEN VIEWS */
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
+  /* ===== OKR TREE VIEW ===== */
+  .okr-section { margin-bottom: 28px; }
+  .okr-level { display: flex; align-items: flex-start; gap: 0; }
+  .okr-level-label { writing-mode: vertical-rl; text-orientation: mixed; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; padding: 8px 6px; border-right: 2px solid var(--border); margin-right: 16px; min-height: 60px; display: flex; align-items: center; }
+  .okr-cards { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .okr-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; cursor: pointer; transition: all .2s; border-left: 3px solid transparent; }
+  .okr-card:hover { border-color: var(--teal); background: var(--surface2); }
+  .okr-card.selected { border-left-color: var(--accent); background: rgba(233,69,96,.05); }
+  .okr-card-top { display: flex; align-items: flex-start; gap: 10px; position: relative; }
+  .okr-card-icon { font-size: 20px; flex-shrink: 0; }
+  .okr-scene-tag { position: absolute; top: 0; right: 0; font-size: 12px; background: rgba(132,94,194,.2); color: #845ec2; padding: 3px 8px; border-radius: 4px; white-space: nowrap; font-weight: 600; }
+  .okr-card-body { flex: 1; }
+  .okr-card-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .okr-card-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .okr-card-meta { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
+  .badge-dept { background: rgba(0,180,216,.15); color: var(--teal); }
+  .badge-status { }
+  .badge-on-track { background: rgba(6,214,160,.15); color: var(--green); }
+  .badge-at-risk { background: rgba(245,166,35,.15); color: var(--gold); }
+  .badge-delayed { background: rgba(233,69,96,.15); color: var(--accent); }
+  .badge-not-started { background: rgba(139,148,158,.15); color: var(--text2); }
+  .okr-progress { margin-top: 10px; }
+  .okr-progress-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2); }
+  .prog-bar { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 3px; transition: width .6s; }
+  .prog-pct { min-width: 32px; text-align: right; font-weight: 600; }
+  .kr-list { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+  .kr-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .kr-bullet { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .kr-text { color: var(--text2); flex: 1; }
+  .kr-val { color: var(--text); font-weight: 600; white-space: nowrap; }
+  .connector-line { width: 2px; background: var(--border); margin: 0 auto; height: 20px; }
+
+  /* ── 三层嵌套结构 ── */
+  .strategy-card { border-left-color: var(--accent) !important; background: linear-gradient(135deg, rgba(233,69,96,.06) 0%, var(--surface) 60%) !important; }
+  .strategy-card:hover { border-color: var(--accent) !important; }
+
+  .ksf-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--teal);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all .2s;
+    margin-bottom: 8px;
+  }
+  .ksf-block:hover { border-color: var(--teal); background: var(--surface2); }
+  .ksf-block.selected { border-left-color: var(--accent); background: rgba(233,69,96,.05); }
+
+  .action-objectives-list {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ao-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--purple);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .ao-card:hover { border-color: var(--purple); background: rgba(132,94,194,.08); }
+  .ao-card.selected { border-color: var(--accent); border-left-color: var(--accent); background: rgba(233,69,96,.05); }
+  .ao-left { flex: 1; }
+  .ao-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  /* ===== MATRIX VIEW ===== */
+  .matrix-wrap { overflow: auto; }
+  .matrix-table { border-collapse: collapse; min-width: 900px; }
+  .matrix-table th, .matrix-table td { border: 1px solid var(--border); padding: 0; vertical-align: top; }
+  .matrix-table th { background: var(--surface); font-size: 12px; font-weight: 600; color: var(--text2); padding: 10px 14px; text-align: center; }
+  .matrix-table .th-dept { text-align: left; min-width: 120px; position: sticky; left: 0; background: var(--surface); z-index: 2; }
+  .matrix-table .dept-header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
+  .matrix-table td { min-width: 200px; padding: 8px; background: var(--surface); }
+  .matrix-table tr:hover td { background: var(--surface2); }
+  .matrix-table .td-dept { position: sticky; left: 0; background: var(--surface) !important; z-index: 1; }
+  .matrix-table tr:hover .td-dept { background: var(--surface2) !important; }
+  .action-cell { display: flex; flex-direction: column; gap: 4px; }
+  .action-item { background: var(--surface2); border-radius: 6px; padding: 7px 10px; border-left: 2px solid var(--border); cursor: pointer; transition: all .15s; }
+  .action-item:hover { border-left-color: var(--teal); }
+  .action-item .ai-title { font-size: 12px; font-weight: 500; margin-bottom: 3px; }
+  .action-item .ai-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .ai-due { font-size: 11px; color: var(--text3); }
+  .ai-owner { font-size: 11px; color: var(--text2); }
+  .action-item.status-done { border-left-color: var(--green); opacity: .7; }
+  .action-item.status-doing { border-left-color: var(--teal); }
+  .action-item.status-risk { border-left-color: var(--gold); }
+  .action-item.status-todo { border-left-color: var(--text3); }
+  .add-action-btn { width: 100%; padding: 5px; font-size: 11px; color: var(--text3); border: 1px dashed var(--border); border-radius: 6px; background: transparent; cursor: pointer; transition: all .15s; }
+  .add-action-btn:hover { color: var(--teal); border-color: var(--teal); }
+
+  /* ===== GANTT VIEW ===== */
+  .gantt-wrap { overflow: auto; }
+  .gantt-table { width: 100%; border-collapse: collapse; }
+  .gantt-table th, .gantt-table td { border-bottom: 1px solid var(--border); padding: 0; }
+  .gantt-table th { font-size: 11px; color: var(--text3); font-weight: 500; padding: 8px 12px; background: var(--surface); }
+  .gantt-table .th-name { width: 260px; text-align: left; }
+  .gantt-table .th-week { text-align: center; min-width: 60px; font-size: 10px; }
+  .gantt-row td { padding: 6px 12px; }
+  .gantt-row.group-row td { background: var(--surface2); font-size: 12px; font-weight: 600; color: var(--text2); }
+  .gantt-row.task-row td { font-size: 12px; }
+  .gantt-row .task-name { display: flex; align-items: center; gap: 8px; }
+  .gantt-row .task-dept-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .gantt-row .task-owner { font-size: 11px; color: var(--text3); }
+  .gantt-bar-cell { position: relative; height: 32px; vertical-align: middle; }
+  .gantt-bar { position: absolute; height: 18px; top: 7px; border-radius: 4px; opacity: .85; display: flex; align-items: center; padding: 0 6px; font-size: 10px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; transition: opacity .2s; cursor: pointer; }
+  .gantt-bar:hover { opacity: 1; }
+  .today-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); opacity: .6; z-index: 5; }
+
+  /* ===== DETAIL PANEL ===== */
+  .detail-panel { width: 360px; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0; transition: transform .3s; }
+  .detail-panel.hidden { display: none; }
+  .dp-header { padding: 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .dp-close { margin-left: auto; background: none; border: none; color: var(--text3); cursor: pointer; font-size: 18px; }
+  .dp-close:hover { color: var(--text); }
+  .dp-section { padding: 16px; border-bottom: 1px solid var(--border); }
+  .dp-section-title { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 12px; }
+  .dp-field { margin-bottom: 12px; }
+  .dp-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+  .dp-value { font-size: 14px; color: var(--text); }
+  .dp-progress-large { margin: 16px 0; }
+  .dp-progress-large .val { font-size: 36px; font-weight: 700; }
+  .dp-actions-list { display: flex; flex-direction: column; gap: 6px; }
+  .dp-action-item { background: var(--surface2); border-radius: 8px; padding: 10px 12px; display: flex; align-items: flex-start; gap: 10px; }
+  .dp-action-check { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--border); flex-shrink: 0; margin-top: 1px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  .dp-action-check.checked { background: var(--green); border-color: var(--green); color: #fff; }
+  .dp-action-text { flex: 1; font-size: 13px; }
+  .dp-action-owner { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .comment-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text); font-size: 13px; resize: none; font-family: inherit; }
+  .comment-input:focus { outline: none; border-color: var(--teal); }
+
+  /* ===== MODAL ===== */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 1000; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; width: 560px; max-height: 80vh; overflow-y: auto; }
+  .modal-header { padding: 20px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; }
+  .modal-header h3 { font-size: 16px; font-weight: 700; }
+  .modal-close { margin-left: auto; background: none; border: none; color: var(--text3); cursor: pointer; font-size: 20px; }
+  .modal-body { padding: 20px 24px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; display: block; font-weight: 500; }
+  .form-input, .form-select, .form-textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text); font-size: 14px; font-family: inherit; }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--teal); }
+  .form-row { display: flex; gap: 12px; }
+  .form-row .form-group { flex: 1; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+  /* Notification */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; font-size: 13px; z-index: 9999; opacity: 0; transform: translateY(10px); transition: all .3s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { border-left: 3px solid var(--green); }
+
+  /* ===== REVIEW MODULE ===== */
+  .review-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .review-header h2 { font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .review-header .subtitle { font-size: 13px; color: var(--text2); margin-top: 4px; }
+  .review-cards { display: flex; flex-direction: column; gap: 20px; }
+  .review-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .review-card-header { background: linear-gradient(135deg, rgba(233,69,96,.15), rgba(15,52,96,.15)); padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 14px; }
+  .review-card-header .status-icon { font-size: 28px; flex-shrink: 0; }
+  .review-card-header .info { flex: 1; }
+  .review-card-header .ksf-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+  .review-card-header .ksf-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  .review-card-header .gap-info { display: flex; gap: 16px; font-size: 12px; }
+  .review-card-header .gap-item { display: flex; align-items: center; gap: 6px; }
+  .review-card-header .gap-label { color: var(--text3); }
+  .review-card-header .gap-val { font-weight: 600; }
+  .review-card-header .gap-val.target { color: var(--teal); }
+  .review-card-header .gap-val.actual { color: var(--accent); }
+  .review-card-header .gap-val.gap { color: var(--gold); }
+  .review-card-body { padding: 16px 20px; }
+  .review-section-title { font-size: 12px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .root-cause-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .root-cause-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--surface2); border-radius: 8px; border-left: 3px solid var(--accent); }
+  .root-cause-item .dim-tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: rgba(233,69,96,.2); color: var(--accent); white-space: nowrap; }
+  .root-cause-item .cause-text { font-size: 13px; color: var(--text); flex: 1; }
+  .root-cause-item .level-bar { display: flex; gap: 2px; align-items: center; }
+  .root-cause-item .level-pip { width: 8px; height: 8px; border-radius: 2px; background: var(--border); }
+  .root-cause-item .level-pip.active { background: var(--accent); }
+  .solution-list { display: flex; flex-direction: column; gap: 10px; }
+  .solution-item { display: flex; gap: 12px; padding: 12px 14px; background: var(--surface2); border-radius: 8px; border-left: 3px solid var(--green); }
+  .solution-item .sol-info { flex: 1; }
+  .solution-item .sol-dim-dept { display: flex; gap: 6px; margin-bottom: 6px; }
+  .solution-item .dim-tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: rgba(6,214,160,.15); color: var(--green); }
+  .solution-item .dept-tag { font-size: 10px; padding: 2px 8px; border-radius: 4px; }
+  .solution-item .sol-text { font-size: 13px; color: var(--text); margin-bottom: 8px; }
+  .solution-item .sol-actions { display: flex; gap: 8px; align-items: center; }
+  .solution-item .priority-tag { font-size: 10px; padding: 2px 6px; border-radius: 3px; font-weight: 600; }
+  .priority-tag.high { background: rgba(233,69,96,.2); color: var(--accent); }
+  .priority-tag.medium { background: rgba(245,166,35,.2); color: var(--gold); }
+  .priority-tag.low { background: rgba(139,148,158,.2); color: var(--text3); }
+  .btn-task { font-size: 11px; padding: 4px 10px; background: var(--green); color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+  .btn-task:hover { background: #05b88a; }
+  .btn-task.generated { background: var(--surface); color: var(--text2); cursor: default; }
+  .generated-tasks { margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--green); }
+  .generated-tasks .gen-task-item { font-size: 12px; color: var(--text2); padding: 4px 0; display: flex; align-items: center; gap: 6px; }
+  .generated-tasks .gen-task-item::before { content: '→'; color: var(--green); }
+  .review-dim-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 16px; }
+  .review-dim-chip { text-align: center; padding: 8px 4px; border-radius: 8px; background: var(--surface2); cursor: pointer; transition: all .15s; }
+  .review-dim-chip:hover { background: var(--surface2); border-color: var(--accent); }
+  .review-dim-chip.active { border: 2px solid var(--accent); background: rgba(233,69,96,.1); }
+  .review-dim-chip .dim-icon { font-size: 18px; display: block; margin-bottom: 4px; }
+  .review-dim-chip .dim-name { font-size: 11px; font-weight: 600; }
+  .review-dim-chip .dim-count { font-size: 10px; color: var(--text3); margin-top: 2px; }
+  .review-empty { text-align: center; padding: 60px 20px; color: var(--text3); }
+  .review-empty .icon { font-size: 48px; margin-bottom: 16px; opacity: .5; }
+  .review-empty .text { font-size: 15px; }
+  .review-card-actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .review-edit-form { padding: 16px; background: var(--surface2); border-radius: 8px; margin-top: 12px; }
+  .review-edit-form .form-row { display: flex; gap: 12px; margin-bottom: 12px; align-items: center; }
+  .review-edit-form label { font-size: 12px; color: var(--text2); min-width: 50px; }
+  .review-edit-form input { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 4px; font-size: 13px; }
+  .review-edit-form input:focus { outline: none; border-color: var(--accent); }
+  .review-edit-form .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+  .edit-del-btn { background: none; border: none; color: var(--text3); cursor: pointer; padding: 2px 4px; font-size: 12px; border-radius: 4px; }
+  .edit-del-btn:hover { background: var(--surface2); color: var(--accent); }
+  .item-edit-form { padding: 8px; background: var(--surface); border-radius: 6px; margin-top: 8px; border: 1px dashed var(--border); }
+  .item-edit-form .form-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .item-edit-form label { font-size: 11px; color: var(--text2); min-width: 40px; }
+  .item-edit-form input, .item-edit-form select { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 4px; font-size: 12px; }
+  .item-edit-form textarea { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 4px; font-size: 12px; resize: vertical; min-height: 40px; }
+  .item-edit-form .btn-sm { padding: 4px 10px; font-size: 11px; border-radius: 4px; border: none; cursor: pointer; }
+  .add-item-btn { width: 100%; padding: 8px; background: transparent; border: 1px dashed var(--border); color: var(--text2); border-radius: 6px; cursor: pointer; font-size: 12px; margin-top: 8px; }
+  .add-item-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .toast.warning { border-left: 3px solid var(--gold); }
+  .toast.error   { border-left: 3px solid var(--accent); }
+
+  /* 自定义确认弹窗 */
+  .confirm-mask { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 10000; display: flex; align-items: center; justify-content: center; }
+  .confirm-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px 32px; min-width: 300px; max-width: 380px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .confirm-box .cb-icon { font-size: 32px; margin-bottom: 12px; }
+  .confirm-box .cb-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; color: var(--text1); }
+  .confirm-box .cb-msg { font-size: 13px; color: var(--text2); margin-bottom: 22px; line-height: 1.5; }
+  .confirm-box .cb-btns { display: flex; gap: 10px; justify-content: center; }
+  .confirm-box .cb-btn { padding: 8px 22px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; cursor: pointer; transition: all .15s; font-weight: 500; }
+  .confirm-box .cb-btn.cancel { background: var(--surface2); color: var(--text2); }
+  .confirm-box .cb-btn.cancel:hover { background: var(--border); }
+  .confirm-box .cb-btn.danger { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .confirm-box .cb-btn.danger:hover { opacity: .85; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="logo">品牌作战协同平台</div>
+    <div class="campaign-selector">
+      <select id="campaignSelect" onchange="switchCampaign(this.value)">
+        <option value="0">🚀 中大型纯电旗舰轿跑「昊铂GT」上市战役 — 2026 Q2</option>
+        <option value="3">🚗 门店试乘试驾体验及转化提升</option>
+        <option value="2">🏁 年度大促「818品牌节」</option>
+      </select>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-outline" onclick="openModal('addObjective')">+ 新增关键成功要素</button>
+      <button class="btn btn-primary" onclick="openModal('addAction')">+ 添加行动</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">视图模式</div>
+        <div class="view-tabs">
+          <div class="view-tab active" onclick="switchView('okr', this)"><span class="icon">🎯</span>目标拆解</div>
+          <div class="view-tab" onclick="switchView('matrix', this)"><span class="icon">📊</span>协同矩阵</div>
+          <div class="view-tab" onclick="switchView('gantt', this)"><span class="icon">📅</span>甘特时间轴</div>
+          <div class="view-tab" onclick="switchView('dashboard', this)"><span class="icon">📈</span>战役看板</div>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-title">部门筛选</div>
+        <div class="dept-list" id="deptList"></div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-title">状态筛选</div>
+        <div class="dept-list">
+          <div class="dept-item active" onclick="filterStatus('all', this)"><span class="dept-dot" style="background:#8b949e"></span>全部任务<span class="dept-count" id="cnt-all">0</span></div>
+          <div class="dept-item" onclick="filterStatus('doing', this)"><span class="dept-dot" style="background:#00b4d8"></span>进行中<span class="dept-count" id="cnt-doing">0</span></div>
+          <div class="dept-item" onclick="filterStatus('risk', this)"><span class="dept-dot" style="background:#f5a623"></span>有风险<span class="dept-count" id="cnt-risk">0</span></div>
+          <div class="dept-item" onclick="filterStatus('done', this)"><span class="dept-dot" style="background:#06d6a0"></span>已完成<span class="dept-count" id="cnt-done">0</span></div>
+          <div class="dept-item" onclick="filterStatus('todo', this)"><span class="dept-dot" style="background:#6e7681"></span>未开始<span class="dept-count" id="cnt-todo">0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+      <!-- STRATEGY BANNER -->
+      <div class="strategy-banner" id="strategyBanner"></div>
+
+      <!-- VIEW TOGGLE BAR -->
+      <div class="view-toggle-bar">
+        <button class="vt-btn active" id="vt-okr" onclick="switchView('okr', null, this)">OCK目标分解</button>
+        <button class="vt-btn" id="vt-kr" onclick="switchView('kr', null, this)">GSA链路</button>
+        <div class="vt-sep"></div>
+        <button class="vt-btn" id="vt-matrix" onclick="switchView('matrix', null, this)">协同矩阵</button>
+        <button class="vt-btn" id="vt-gantt" onclick="switchView('gantt', null, this)">时间甘特</button>
+        <button class="vt-btn" id="vt-dashboard" onclick="switchView('dashboard', null, this)">战役看板</button>
+        <button class="vt-btn" id="vt-review" onclick="switchView('review', null, this)">📋 复盘闭环</button>
+        <div class="progress-summary" id="progressSummary"></div>
+      </div>
+
+      <!-- VIEWS -->
+      <div class="view-container">
+        <div class="view-content">
+          <div class="view-panel active" id="panel-okr"></div>
+          <div class="view-panel" id="panel-kr"></div>
+          <div class="view-panel" id="panel-matrix"></div>
+          <div class="view-panel" id="panel-gantt"></div>
+          <div class="view-panel" id="panel-dashboard"></div>
+          <div class="view-panel" id="panel-review"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DETAIL PANEL -->
+    <div class="detail-panel hidden" id="detailPanel">
+      <div class="dp-header">
+        <span id="dp-icon" style="font-size:24px">🎯</span>
+        <div>
+          <div style="font-size:14px;font-weight:600" id="dp-title">详情</div>
+          <div style="font-size:12px;color:var(--text2)" id="dp-dept"></div>
+        </div>
+        <button class="dp-close" onclick="closeDetail()">✕</button>
+      </div>
+      <div class="dp-section">
+        <div class="dp-section-title">进度</div>
+        <div class="dp-progress-large">
+          <span class="val" id="dp-prog-val" style="color:var(--teal)">0%</span>
+          <span style="font-size:13px;color:var(--text2);margin-left:8px">完成率</span>
+        </div>
+        <div class="prog-bar" style="height:8px"><div class="prog-fill" id="dp-prog-bar" style="background:var(--teal);width:0%"></div></div>
+      </div>
+      <div class="dp-section" id="dp-kr-section">
+        <div class="dp-section-title">关键结果</div>
+        <div id="dp-kr-list" class="dp-actions-list"></div>
+      </div>
+      <div class="dp-section" id="dp-actions-section">
+        <div class="dp-section-title">行动清单</div>
+        <div id="dp-actions-list" class="dp-actions-list"></div>
+      </div>
+      <div class="dp-section">
+        <div class="dp-section-title">协作备注</div>
+        <textarea class="comment-input" rows="4" placeholder="输入协作备注、风险提示、需要支持的资源..."></textarea>
+        <button class="btn btn-outline" style="margin-top:8px;width:100%;font-size:13px" onclick="showToast('备注已保存','success')">保存备注</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 id="modalTitle">新增关键成功要素</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="submitModal()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 自定义确认弹窗 -->
+<div class="confirm-mask" id="confirmMask" style="display:none">
+  <div class="confirm-box">
+    <div class="cb-icon">🗑️</div>
+    <div class="cb-title" id="confirmTitle">确认删除</div>
+    <div class="cb-msg" id="confirmMsg"></div>
+    <div class="cb-btns">
+      <button class="cb-btn cancel" onclick="resolveConfirm(false)">取消</button>
+      <button class="cb-btn danger" onclick="resolveConfirm(true)">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA MODEL
+// ============================================================
+const DEPTS = [
+  { id:'gtm',       name:'GTM',       color:'#e94560', icon:'🎯' },
+  { id:'strategy',  name:'战略发展',   color:'#457b9d', icon:'🧭' },
+  { id:'quality',   name:'质量运营',   color:'#06d6a0', icon:'✅' },
+  { id:'market',    name:'市场部',     color:'#f5a623', icon:'📢' },
+  { id:'retail',    name:'零售运营',   color:'#845ec2', icon:'🏬' },
+  { id:'userdev',   name:'用户发展',   color:'#3a86ff', icon:'📈' },
+  { id:'usersvc',   name:'用户服务',   color:'#ff6b35', icon:'🤝' },
+  { id:'salesmgr',  name:'销服管理',   color:'#4cc9f0', icon:'📋' },
+  { id:'region',    name:'区域管理',   color:'#c77dff', icon:'📍' },
+  { id:'dealer',    name:'渠道门店',   color:'#f72585', icon:'🏪' },
+];
+
+const SCENES_DEFAULT = [
+  { id:'awareness',  name:'品牌声量',    icon:'📣' },
+  { id:'launch',     name:'上市发布',    icon:'🚀' },
+  { id:'engage',     name:'用户互动',    icon:'💬' },
+  { id:'leads',      name:'销售线索',    icon:'🎯' },
+  { id:'retention',  name:'客户留存',    icon:'🤝' },
+];
+
+const SCENES_TESTDRIVE = [
+  { id:'attract',    name:'引流预约',    icon:'📲' },
+  { id:'reception',  name:'到店接待',    icon:'🏪' },
+  { id:'experience', name:'试驾体验',    icon:'🚗' },
+  { id:'convert',    name:'试驾后转化',  icon:'💰' },
+  { id:'nurture',    name:'试驾后运营',  icon:'🌱' },
+];
+
+let SCENES = SCENES_DEFAULT;
+
+const CAMPAIGNS = [
+  {
+    id: 0,
+    name: '中大型纯电旗舰轿跑「昊铂GT」上市战役',
+    period: '2026年4月–6月 · Q2',
+    kpis: [
+      { label:'品牌声量目标', value:'6000万', color:'#e94560', pct:58 },
+      { label:'意向留资', value:'10万条', color:'#00b4d8', pct:42 },
+      { label:'传播触达', value:'1.5亿', color:'#845ec2', pct:68 },
+      { label:'试驾预约', value:'2万次', color:'#06d6a0', pct:35 },
+    ],
+    objectives: [
+      {
+        id:'O1', level:'strategy', icon:'🏆',
+        title:'打造昊铂GT成为2026年度中大型纯电轿跑标杆',
+        desc:'以「纯电性能·轿跑美学」为核心主张，实现上市后3个月内细分市场品牌认知度TOP3，树立纯电高端轿跑品牌形象',
+        dept:'market', status:'on-track', progress:65,
+        krs:[
+          { text:'品牌好感度提升至行业前3', val:'63%/80%' },
+          { text:'上市首月媒体曝光量', val:'3800万/6000万' },
+          { text:'社交媒体话题热度指数', val:'7.8/10' },
+        ]
+      },
+      {
+        id:'O2', level:'ksf', icon:'📢', sceneId:'awareness',
+        title:'品牌声量与口碑破圈工程',
+        desc:'构建以汽车+科技+生活方式KOL矩阵为核心的传播体系，覆盖年轻高净值用户圈层',
+        dept:'market', status:'on-track', progress:70,
+        parentId:'O1',
+        resultMetric:{ text:'品牌声量', val:'3800万/6000万' },
+        krs:[
+          { text:'顶级汽车/科技媒体深度报道', val:'14/18篇' },
+          { text:'核心KOL合作触达量', val:'3200万/5000万' },
+          { text:'用户UGC内容生成量', val:'7200/12000条' },
+        ]
+      },
+      {
+        id:'O3', level:'ksf', icon:'🚗', sceneId:'launch',
+        title:'纯电性能与轿跑产品认知精准渗透',
+        desc:'通过赛道极速体验、智能座舱发布、设计美学内容，建立昊铂GT「性能+颜值+智能」三维产品标签',
+        dept:'gtm', status:'at-risk', progress:43,
+        parentId:'O1',
+        resultMetric:{ text:'产品卖点认知率', val:'42%/70%' },
+        krs:[
+          { text:'产品核心卖点认知率', val:'42%/70%' },
+          { text:'赛道试驾体验NPS分', val:'74/88' },
+          { text:'技术/设计类内容播放量', val:'950万/2500万' },
+        ]
+      },
+      {
+        id:'O4', level:'ksf', icon:'📱', sceneId:'leads',
+        title:'数字营销全域增长与精准获客',
+        desc:'整合抖音、B站、微信、小红书，面向25-40岁高净值用户实现精准投放与留资转化',
+        dept:'market', status:'on-track', progress:55,
+        parentId:'O1',
+        resultMetric:{ text:'小程序留资转化率', val:'3.0%/5.5%' },
+        krs:[
+          { text:'数字广告CPL成本', val:'¥360/¥300' },
+          { text:'小程序留资转化率', val:'3.0%/5.5%' },
+          { text:'直播累计观看UV', val:'220万/400万' },
+        ]
+      },
+      {
+        id:'O5', level:'action', icon:'💼',
+        title:'经销商体系协同启动',
+        desc:'全国核心展厅昊铂GT专区改造、销售顾问新能源专业培训、上市促销政策统一下发',
+        dept:'dealer', status:'delayed', progress:26,
+        parentId:'O1',
+        resultMetric:{ text:'终端客流环比增长', val:'+10%/+35%' },
+        krs:[
+          { text:'核心城市展厅专区覆盖率', val:'62%/100%' },
+          { text:'销售顾问新能源培训完成率', val:'68%/100%' },
+          { text:'终端客流环比增长', val:'+10%/+35%' },
+        ]
+      },
+    ],
+    actions: [
+      // 品牌公关 - O2: [0:媒体报道, 1:KOL触达, 2:UGC内容]
+      { id:'A1',  title:'上市发布会媒体沟通会',       dept:'market',    scene:'launch',    status:'done',  owner:'PR总监',   due:'4/15', objId:'O2', krIdx:0, tier:'hq' },
+      { id:'A2',  title:'汽车+科技KOL矩阵排期',       dept:'market',    scene:'awareness', status:'doing', owner:'公关经理', due:'4/20', objId:'O2', krIdx:1, tier:'hq' },
+      { id:'A3',  title:'上海车展昊铂GT PR稿',        dept:'market',    scene:'awareness', status:'doing', owner:'品牌文案', due:'4/25', objId:'O2', krIdx:0, tier:'hq' },
+      { id:'A4',  title:'轿跑美学品牌TVC拍摄&上线',  dept:'market',    scene:'launch',    status:'risk',  owner:'品牌部',   due:'5/1',  objId:'O2', krIdx:0, tier:'hq' },
+      // 产品市场 - O3: [0:卖点认知率, 1:赛道NPS, 2:技术内容播放量]
+      { id:'A5',  title:'赛道极速体验日活动策划',     dept:'gtm',  scene:'launch',    status:'doing', owner:'产品经理', due:'4/22', objId:'O3', krIdx:1, tier:'hq' },
+      { id:'A6',  title:'纯电技术白皮书&智驾手册',    dept:'gtm',  scene:'awareness', status:'todo',  owner:'技术团队', due:'5/5',  objId:'O3', krIdx:2, tier:'hq' },
+      { id:'A7',  title:'配置、续航与定价确认',       dept:'gtm',  scene:'leads',     status:'done',  owner:'商品部',   due:'4/10', objId:'O3', krIdx:0, tier:'hq' },
+      // 新媒体营销 - O4: [0:CPL成本, 1:留资转化率, 2:直播观看UV]
+      { id:'A8',  title:'抖音/B站开屏广告投放',      dept:'market',   scene:'awareness', status:'doing', owner:'信息流组', due:'4/18', objId:'O4', krIdx:0, tier:'hq' },
+      { id:'A9',  title:'小红书设计美学种草计划',     dept:'market',   scene:'engage',    status:'doing', owner:'种草组',   due:'4/25', objId:'O4', krIdx:2, tier:'hq' },
+      { id:'A10', title:'昊铂GT上市首播直播策划',    dept:'market',   scene:'launch',    status:'risk',  owner:'直播组',   due:'4/28', objId:'O4', krIdx:2, tier:'hq' },
+      { id:'A11', title:'留资小程序&盲订页上线',     dept:'market',   scene:'leads',     status:'done',  owner:'技术组',   due:'4/12', objId:'O4', krIdx:1, tier:'hq' },
+      // 渠道门店 - O5: [0:展厅覆盖率, 1:培训完成率, 2:终端客流]
+      { id:'A12', title:'核心城市展厅专区物料配发',  dept:'dealer',   scene:'launch',    status:'risk',  owner:'渠道部',   due:'4/20', objId:'O5', krIdx:0, tier:'store' },
+      { id:'A13', title:'上市活动门店现场执行部署',  dept:'dealer',   scene:'launch',    status:'doing', owner:'门店督导', due:'4/28', objId:'O5', krIdx:2, tier:'store' },
+      // 网发培训
+      { id:'A14', title:'销售顾问新能源话术培训',    dept:'quality', scene:'leads',     status:'doing', owner:'培训讲师', due:'4/28', objId:'O5', krIdx:1, tier:'region' },
+      { id:'A15', title:'产品知识考核通关认证',       dept:'quality', scene:'leads',     status:'todo',  owner:'培训组',   due:'5/5',  objId:'O5', krIdx:1, tier:'region' },
+      // 区域管理
+      { id:'A16', title:'区域经销商上市政策传达',    dept:'region',   scene:'leads',     status:'todo',  owner:'区域总监', due:'5/2',  objId:'O5', krIdx:2, tier:'region' },
+      { id:'A17', title:'区域上市活动资源协调统筹',  dept:'region',   scene:'launch',    status:'doing', owner:'区域BD',   due:'4/25', objId:'O5', krIdx:0, tier:'region' },
+      // 零售运营 - O2/O4
+      { id:'A18', title:'昊铂GT上市视频内容制作',    dept:'retail',   scene:'launch',    status:'doing', owner:'内容创意', due:'4/22', objId:'O2', krIdx:0, tier:'hq' },
+      { id:'A19', title:'轿跑美学场景图文系列',      dept:'retail',   scene:'awareness', status:'doing', owner:'内容组',   due:'4/30', objId:'O2', krIdx:2, tier:'hq' },
+      { id:'A20', title:'车主故事&纯电出行口碑内容', dept:'retail',   scene:'engage',    status:'todo',  owner:'社区组',   due:'5/10', objId:'O4', krIdx:2, tier:'hq' },
+      // 销售服务
+      { id:'A21', title:'上市传播数据实时监测',      dept:'usersvc',  scene:'awareness', status:'doing', owner:'数据分析', due:'持续', objId:'O4', krIdx:0, tier:'hq' },
+      { id:'A22', title:'客户意向跟进服务标准建立',  dept:'usersvc',  scene:'retention', status:'doing', owner:'服务主管', due:'5/8',  objId:'O4', krIdx:1, tier:'hq' },
+      // 销服管理
+      { id:'A23', title:'纯电竞品情报周报',          dept:'salesmgr', scene:'awareness', status:'doing', owner:'洞察组',   due:'每周', objId:'O1', krIdx:0, tier:'hq' },
+      { id:'A24', title:'留资线索分配与转化跟踪',    dept:'salesmgr', scene:'leads',     status:'doing', owner:'销服管理', due:'每周', objId:'O4', krIdx:1, tier:'hq' },
+    ],
+    reviews: [
+      {
+        id:'R1',
+        ksfId:'O3',
+        ksfTitle:'纯电性能与轿跑产品认知精准渗透',
+        status:'at-risk',
+        progress:43,
+        target:'产品卖点认知率70%',
+        actual:'产品卖点认知率42%',
+        gap:'28%',
+        relatedActions:['A8','A9','A10'],
+        rootCauses:[
+          { dim:'体验', text:'试驾路线未能充分展示产品核心卖点（续航、智驾）', level:5 },
+          { dim:'流程', text:'产品讲解内容与实际试驾体验脱节', level:4 },
+          { dim:'工具', text:'缺乏针对竞品对比的数字化展示工具', level:3 }
+        ],
+        solutions:[
+          { dim:'体验', text:'重新设计试驾路线，增加续航测试路段和智驾体验区', dept:'retail', priority:'high', tasks:[] },
+          { dim:'流程', text:'制定「场景化讲解」流程，每到一个试驾点位对应讲解卖点', dept:'quality', priority:'high', tasks:[] },
+          { dim:'工具', text:'开发车机互联演示APP，直观展示智驾功能', dept:'gtm', priority:'medium', tasks:[] }
+        ]
+      },
+      {
+        id:'R2',
+        ksfId:'O5',
+        ksfTitle:'经销商体系协同启动',
+        status:'delayed',
+        progress:26,
+        target:'展厅覆盖率100%、培训完成率100%',
+        actual:'展厅覆盖率62%、培训完成率68%',
+        gap:'38%',
+        relatedActions:['A12','A13','A14'],
+        rootCauses:[
+          { dim:'流程', text:'展厅改造流程审批环节多，物业配合度参差不齐', level:5 },
+          { dim:'组织', text:'区域经销商对新车培训重视度不足', level:4 },
+          { dim:'绩效', text:'培训完成未与区域考核挂钩，缺乏激励约束', level:3 }
+        ],
+        solutions:[
+          { dim:'流程', text:'建立展厅改造「快速审批」绿色通道', dept:'region', priority:'high', tasks:[] },
+          { dim:'组织', text:'区域总监带队逐一走访核心城市展厅，现场督导', dept:'region', priority:'high', tasks:[] },
+          { dim:'绩效', text:'将培训完成率纳入区域月度绩效考核（权重20%）', dept:'salesmgr', priority:'medium', tasks:[] }
+        ]
+      }
+    ]
+  },
+  // ============ 战役3: 门店试乘试驾体验及转化提升 ============
+  {
+    id: 3,
+    name: '门店试乘试驾体验及转化提升',
+    period: '2026年4月–6月 · 持续运营',
+    scenes: 'testdrive',
+    kpis: [
+      { label:'试驾预约量', value:'3200次', color:'#00b4d8', pct:58 },
+      { label:'到店率',     value:'72%',    color:'#06d6a0', pct:72 },
+      { label:'深度试驾占比', value:'41%',  color:'#f5a623', pct:41 },
+      { label:'试驾转化率', value:'18%',    color:'#e94560', pct:60 },
+    ],
+    objectives: [
+      {
+        id:'TD_O1', level:'strategy', icon:'🏆',
+        title:'打通试驾全链路，实现试驾转化率提升至25%',
+        desc:'以「让每次试驾都成为成交的开始」为核心目标，系统优化引流-接待-体验-转化-运营五大环节，推动门店试驾转化率从18%提升至25%',
+        dept:'usersvc', status:'on-track', progress:55,
+        krs:[
+          { text:'试驾预约量（月均）', val:'3200/5000次' },
+          { text:'到店率', val:'72%/85%' },
+          { text:'深度试驾（≥30分钟）占比', val:'41%/60%' },
+          { text:'试驾后7日转化率', val:'18%/25%' },
+        ]
+      },
+      {
+        id:'TD_O2', level:'ksf', icon:'📲', sceneId:'attract',
+        title:'全渠道精准引流，提升试驾预约量',
+        desc:'整合线上广告、社交媒体、私域运营，实现预约线索质量与数量双提升',
+        dept:'market', status:'on-track', progress:63,
+        parentId:'TD_O1',
+        resultMetric:{ text:'预约到店履约率', val:'72%/85%' },
+        krs:[
+          { text:'线上预约小程序UV', val:'2.8万/5万' },
+          { text:'预约线索有效率', val:'68%/80%' },
+          { text:'预约到店履约率', val:'72%/85%' },
+        ]
+      },
+      {
+        id:'TD_O3', level:'ksf', icon:'🏪', sceneId:'reception',
+        title:'优化到店接待体验，提升首因好感度',
+        desc:'标准化接待SOP，提升客户到店后的专业感与温度感，为深度试驾铺垫',
+        dept:'usersvc', status:'at-risk', progress:42,
+        parentId:'TD_O1',
+        resultMetric:{ text:'顾问接待满意度NPS', val:'71/90' },
+        krs:[
+          { text:'顾问接待满意度NPS', val:'71/90' },
+          { text:'接待等待时长≤5分钟占比', val:'55%/90%' },
+          { text:'接待话术达标率（神秘客）', val:'62%/85%' },
+        ]
+      },
+      {
+        id:'TD_O4', level:'ksf', icon:'🚗', sceneId:'experience',
+        title:'打造沉浸式试驾体验，提升深度试驾占比',
+        desc:'优化试驾路线设计，强化场景化产品讲解，将浅尝体验转化为深度感知',
+        dept:'retail', status:'on-track', progress:60,
+        parentId:'TD_O1',
+        resultMetric:{ text:'深度试驾（≥30min）占比', val:'41%/60%' },
+        krs:[
+          { text:'深度试驾（≥30min）占比', val:'41%/60%' },
+          { text:'试驾后产品亮点识别率', val:'58%/80%' },
+          { text:'试驾体验好评率', val:'76%/90%' },
+        ]
+      },
+      {
+        id:'TD_O5', level:'ksf', icon:'💰', sceneId:'convert',
+        title:'试驾后72小时黄金转化窗口运营',
+        desc:'建立试驾后标准化跟进SOP：72h内分层触达、专属权益激活、异议处理话术',
+        dept:'usersvc', status:'delayed', progress:30,
+        parentId:'TD_O1',
+        resultMetric:{ text:'试驾后7日转化率', val:'18%/25%' },
+        krs:[
+          { text:'试驾后72h内有效跟进率', val:'48%/90%' },
+          { text:'跟进后意向升级率', val:'22%/35%' },
+          { text:'7日内试驾转化率', val:'18%/25%' },
+        ]
+      },
+      {
+        id:'TD_O6', level:'ksf', icon:'🌱', sceneId:'nurture',
+        title:'未转化客户长效培育与二次触达',
+        desc:'构建未转化客户标签体系，通过内容运营、活动邀约实现3个月内二次触达转化',
+        dept:'market', status:'on-track', progress:38,
+        parentId:'TD_O1',
+        resultMetric:{ text:'未转化客户3月内二次来店率', val:'15%/25%' },
+        krs:[
+          { text:'未转化客户3月内二次来店率', val:'15%/25%' },
+          { text:'私域运营月均触达覆盖率', val:'60%/85%' },
+          { text:'沉默客户激活率', val:'8%/15%' },
+        ]
+      },
+    ],
+    actions: [
+      // TD_O2: [0:小程序UV, 1:线索有效率, 2:到店履约率]
+      { id:'TD_A1',  title:'试驾预约小程序上线优化',      dept:'market',   scene:'attract',    status:'done',  owner:'产品经理',  due:'4/10', objId:'TD_O2', krIdx:0, tier:'hq' },
+      { id:'TD_A2',  title:'抖音试驾种草短视频投放',      dept:'market',   scene:'attract',    status:'doing', owner:'信息流组',  due:'4/25', objId:'TD_O2', krIdx:0, tier:'hq' },
+      { id:'TD_A3',  title:'企业微信预约自动化流程',      dept:'market',   scene:'attract',    status:'risk',  owner:'CRM组',     due:'4/20', objId:'TD_O2', krIdx:1, tier:'hq' },
+      { id:'TD_A4',  title:'老客转介绍裂变活动策划',      dept:'market',   scene:'attract',    status:'doing', owner:'私域运营',  due:'4/30', objId:'TD_O2', krIdx:1, tier:'hq' },
+      // TD_O3: [0:接待NPS, 1:等待时长, 2:话术达标率]
+      { id:'TD_A5',  title:'接待SOP标准化手册制作',       dept:'usersvc',  scene:'reception',  status:'done',  owner:'服务主管',  due:'4/8',  objId:'TD_O3', krIdx:2, tier:'hq' },
+      { id:'TD_A6',  title:'全门店接待话术统一培训',      dept:'usersvc',  scene:'reception',  status:'doing', owner:'培训讲师',  due:'4/22', objId:'TD_O3', krIdx:2, tier:'region' },
+      { id:'TD_A7',  title:'神秘客暗访接待评估（月度）',  dept:'usersvc',  scene:'reception',  status:'risk',  owner:'督导部',    due:'每月',  objId:'TD_O3', krIdx:0, tier:'region' },
+      { id:'TD_A8',  title:'接待区环境&物料焕新',         dept:'dealer',   scene:'reception',  status:'done',  owner:'门店管理',  due:'4/12', objId:'TD_O3', krIdx:1, tier:'store' },
+      // TD_O4: [0:深度试驾占比, 1:亮点识别率, 2:好评率]
+      { id:'TD_A9',  title:'试驾路线场景化重新规划',      dept:'retail',   scene:'experience', status:'doing', owner:'零售体验',  due:'4/18', objId:'TD_O4', krIdx:0, tier:'region' },
+      { id:'TD_A10', title:'试驾讲解话术场景化升级',      dept:'usersvc',  scene:'experience', status:'doing', owner:'产品培训',  due:'4/25', objId:'TD_O4', krIdx:1, tier:'region' },
+      { id:'TD_A11', title:'试驾视频留念&社交分享引导',   dept:'market',   scene:'experience', status:'todo',  owner:'新媒体组',  due:'5/1',  objId:'TD_O4', krIdx:2, tier:'hq' },
+      { id:'TD_A12', title:'特殊场景试驾活动（赛道/越野）',dept:'retail',  scene:'experience', status:'doing', owner:'活动组',    due:'5/10', objId:'TD_O4', krIdx:0, tier:'region' },
+      { id:'TD_A13', title:'试驾后即时满意度调研上线',    dept:'salesmgr', scene:'experience', status:'done',  owner:'数据组',    due:'4/10', objId:'TD_O4', krIdx:2, tier:'hq' },
+      // TD_O5: [0:72h跟进率, 1:意向升级率, 2:7日转化率]
+      { id:'TD_A14', title:'试驾后72h跟进话术手册',       dept:'usersvc',  scene:'convert',    status:'risk',  owner:'销售总监',  due:'4/15', objId:'TD_O5', krIdx:0, tier:'hq' },
+      { id:'TD_A15', title:'试驾专属权益包设计',          dept:'gtm',  scene:'convert',    status:'doing', owner:'商品部',    due:'4/20', objId:'TD_O5', krIdx:1, tier:'hq' },
+      { id:'TD_A16', title:'销售顾问逼单技巧培训',        dept:'quality', scene:'convert',    status:'todo',  owner:'培训讲师',  due:'4/28', objId:'TD_O5', krIdx:2, tier:'region' },
+      { id:'TD_A17', title:'异议处理话术库建立',          dept:'usersvc',  scene:'convert',    status:'doing', owner:'督导部',    due:'5/5',  objId:'TD_O5', krIdx:1, tier:'hq' },
+      { id:'TD_A18', title:'限时转化活动策划（试驾礼）',  dept:'dealer',   scene:'convert',    status:'todo',  owner:'门店运营',  due:'5/8',  objId:'TD_O5', krIdx:2, tier:'store' },
+      // TD_O6: [0:二次来店率, 1:私域触达率, 2:沉默激活率]
+      { id:'TD_A19', title:'未转化客户标签分层体系搭建',  dept:'salesmgr', scene:'nurture',    status:'doing', owner:'数据分析',  due:'4/25', objId:'TD_O6', krIdx:0, tier:'hq' },
+      { id:'TD_A20', title:'私域朋友圈内容素材库制作',    dept:'market',   scene:'nurture',    status:'doing', owner:'内容组',    due:'4/30', objId:'TD_O6', krIdx:1, tier:'hq' },
+      { id:'TD_A21', title:'二次邀约剧本&话术设计',       dept:'usersvc',  scene:'nurture',    status:'todo',  owner:'运营组',    due:'5/5',  objId:'TD_O6', krIdx:0, tier:'hq' },
+      { id:'TD_A22', title:'沉默客户唤醒活动策划',        dept:'market',   scene:'nurture',    status:'doing', owner:'私域运营',  due:'5/12', objId:'TD_O6', krIdx:2, tier:'hq' },
+      { id:'TD_A23', title:'试驾后月度数据复盘报告',      dept:'salesmgr', scene:'nurture',    status:'doing', owner:'数据组',    due:'每月',  objId:'TD_O6', krIdx:1, tier:'hq' },
+    ],
+    reviews: [
+      {
+        id:'R1',
+        ksfId:'TD_O5',
+        ksfTitle:'试驾后72小时黄金转化窗口运营',
+        status:'delayed',
+        progress:30,
+        target:'25%',
+        actual:'18%',
+        gap:'7%',
+        relatedActions:['TD_A14','TD_A15','TD_A16'],
+        rootCauses:[
+          { dim:'流程', text:'缺少标准化72h跟进SOP，销售顾问凭经验跟进', level:5 },
+          { dim:'工具', text:'CRM系统无试驾客户专项跟进提醒功能', level:4 },
+          { dim:'绩效', text:'试驾转化未纳入顾问KPI考核，影响重视程度', level:5 }
+        ],
+        solutions:[
+          { dim:'流程', text:'制定试驾后72h标准化跟进SOP，包含时间节点、话术模板、权益激活策略', dept:'usersvc', priority:'high', tasks:[] },
+          { dim:'工具', text:'CRM系统新增「试驾客户」专项标签及72h自动提醒功能', dept:'salesmgr', priority:'high', tasks:[] },
+          { dim:'绩效', text:'将试驾后7日转化率纳入销售顾问月度KPI考核（权重10%）', dept:'salesmgr', priority:'medium', tasks:[] }
+        ]
+      },
+      {
+        id:'R2',
+        ksfId:'TD_O3',
+        ksfTitle:'优化到店接待体验，提升首因好感度',
+        status:'at-risk',
+        progress:42,
+        target:'NPS 90',
+        actual:'NPS 71',
+        gap:'19分',
+        relatedActions:['TD_A5','TD_A6','TD_A7'],
+        rootCauses:[
+          { dim:'流程', text:'接待SOP刚制定完成，顾问执行尚未形成习惯', level:4 },
+          { dim:'能力', text:'新顾问培训周期短，产品知识掌握不熟练', level:5 },
+          { dim:'制度', text:'神秘客暗访频次不足，问题发现滞后', level:3 }
+        ],
+        solutions:[
+          { dim:'流程', text:'每日晨会增加「接待演练」环节，强化SOP执行', dept:'usersvc', priority:'high', tasks:[] },
+          { dim:'能力', text:'增加新顾问实操考核，不合格者延长带教期', dept:'quality', priority:'high', tasks:[] },
+          { dim:'制度', text:'神秘客暗访频次从每月1次提升至每周1次', dept:'salesmgr', priority:'medium', tasks:[] },
+          { dim:'工具', text:'制作接待话术口袋卡，方便顾问随时查阅', dept:'quality', priority:'low', tasks:[] }
+        ]
+      },
+      {
+        id:'R3',
+        ksfId:'O3',
+        ksfTitle:'纯电性能与轿跑产品认知精准渗透',
+        status:'at-risk',
+        progress:43,
+        target:'产品卖点认知率70%',
+        actual:'产品卖点认知率42%',
+        gap:'28%',
+        relatedActions:['A8','A9','A10'],
+        rootCauses:[
+          { dim:'体验', text:'试驾路线未能充分展示产品核心卖点（续航、智驾）', level:5 },
+          { dim:'流程', text:'产品讲解内容与实际试驾体验脱节', level:4 },
+          { dim:'工具', text:'缺乏针对竞品对比的数字化展示工具', level:3 }
+        ],
+        solutions:[
+          { dim:'体验', text:'重新设计试驾路线，增加续航测试路段和智驾体验区', dept:'retail', priority:'high', tasks:[] },
+          { dim:'流程', text:'制定「场景化讲解」流程，每到一个试驾点位对应讲解卖点', dept:'quality', priority:'high', tasks:[] },
+          { dim:'工具', text:'开发车机互联演示APP，直观展示智驾功能', dept:'gtm', priority:'medium', tasks:[] }
+        ]
+      }
+    ]
+  }
+];
+
+let currentCampaign = CAMPAIGNS[0];
+let currentView = 'okr';
+let selectedDept = 'all';
+let selectedStatus = 'all';
+let activeDetailId = null;
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  loadData();
+  renderDeptList();
+  renderBanner();
+  renderAll();
+  updateCounts();
+}
+
+function switchCampaign(idx) {
+  currentCampaign = CAMPAIGNS.find(c=>c.id===parseInt(idx)) || CAMPAIGNS[0];
+  // 根据战役类型切换场景列表
+  SCENES = currentCampaign.scenes === 'testdrive' ? SCENES_TESTDRIVE : SCENES_DEFAULT;
+  selectedDept = 'all';
+  selectedStatus = 'all';
+  renderBanner();
+  renderAll();
+  updateCounts();
+  // 重置侧边栏筛选高亮
+  document.querySelectorAll('#deptList .dept-item').forEach((el,i)=>el.classList.toggle('active', i===0));
+  document.querySelectorAll('.sidebar .dept-list').forEach(list=>{
+    list.querySelectorAll('.dept-item').forEach((el,i)=>el.classList.toggle('active', i===0));
+  });
+}
+
+function renderDeptList() {
+  const el = document.getElementById('deptList');
+  el.innerHTML = '<div class="dept-item active" onclick="filterDept(\'all\', this)"><span class="dept-dot" style="background:#8b949e"></span>全部部门</div>';
+  DEPTS.forEach(d => {
+    el.innerHTML += `<div class="dept-item" onclick="filterDept('${d.id}', this)">
+      <span class="dept-dot" style="background:${d.color}"></span>${d.icon} ${d.name}
+      <span class="dept-count" id="dept-cnt-${d.id}">0</span>
+    </div>`;
+  });
+}
+
+function renderBanner() {
+  const c = currentCampaign;
+  const el = document.getElementById('strategyBanner');
+
+  // BSC 维度定义
+  const BSC = [
+    { id:'financial', icon:'💰', label:'财务',  color:'#06d6a0', bg:'rgba(6,214,160,.15)',  border:'rgba(6,214,160,.5)',  indices:[] },
+    { id:'customer',  icon:'🎯', label:'客户',  color:'#00b4d8', bg:'rgba(0,180,216,.15)',  border:'rgba(0,180,216,.5)',  indices:[] },
+    { id:'process',   icon:'⚙️', label:'流程',  color:'#845ec2', bg:'rgba(132,94,194,.15)', border:'rgba(132,94,194,.5)', indices:[] },
+    { id:'growth',    icon:'🚀', label:'成长',  color:'#f5a623', bg:'rgba(245,166,35,.15)', border:'rgba(245,166,35,.5)', indices:[] },
+  ];
+
+  // 按战役类型映射 KPI 到维度
+  if (c.scenes === 'testdrive') {
+    BSC[0].indices = [3];
+    BSC[1].indices = [0, 1];
+    BSC[2].indices = [2];
+  } else {
+    BSC[0].indices = [1, 3];
+    BSC[1].indices = [0, 2];
+  }
+  const mappedIdx = BSC.flatMap(d => d.indices);
+  c.kpis.forEach((_, i) => { if (!mappedIdx.includes(i)) BSC[1].indices.push(i); });
+
+  // 全部指标扁平化，按 BSC 维度顺序排序
+  const allKpis = c.kpis.map((k, idx) => {
+    const dim = BSC.find(d => d.indices.includes(idx)) || BSC[1];
+    return { ...k, idx, dim };
+  }).sort((a, b) => {
+    return BSC.findIndex(d => d.id === a.dim.id) - BSC.findIndex(d => d.id === b.dim.id);
+  });
+
+  const cards = allKpis.map(item => {
+    const d = item.dim;
+    return '<div class="kpi-card" onclick="openKpiEdit(' + item.idx + ')" title="点击编辑指标" ' +
+      'style="background:' + d.bg + ';border:1px solid ' + d.border + '">' +
+      '<div style="position:absolute;top:6px;right:8px;font-size:12px;color:' + d.color + ';font-weight:700;letter-spacing:.5px">' +
+      d.icon + ' ' + d.label + '维度</div>' +
+      '<div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:6px;line-height:1.3;padding-right:60px">' + item.label + '</div>' +
+      '<div style="font-size:22px;font-weight:800;color:' + item.color + ';margin-bottom:4px">' + item.value + '</div>' +
+      '<div class="kpi-card-progress" style="margin-top:auto"><div style="width:' + item.pct + '%;height:100%;background:' + item.color + ';border-radius:1px"></div></div>' +
+      '<div class="kpi-card-pct">完成 ' + item.pct + '%</div></div>';
+  }).join('');
+
+  el.innerHTML =
+    '<div class="campaign-name">' + c.name + ' <span class="tag">进行中</span></div>' +
+    '<div class="meta">📅 ' + c.period + ' &nbsp;·&nbsp; 🏢 10个部门协同 &nbsp;·&nbsp; 📋 ' + c.actions.length + '项行动计划 &nbsp;·&nbsp; <span style="color:var(--teal);cursor:pointer" onclick="openKpiEdit()">✏️ 编辑指标</span></div>' +
+    '<div class="bsc-section" style="flex-direction:row;gap:12px;flex-wrap:wrap">' + cards + '</div>';
+}
+
+// ── KPI 编辑弹窗 ───────────────────────────────────────
+const BSC_OPTS = [
+  { id:'financial', label:'💰 财务维度' },
+  { id:'customer',  label:'🎯 客户维度' },
+  { id:'process',   label:'⚙️ 内部流程' },
+  { id:'growth',    label:'🚀 学习成长' },
+];
+
+function openKpiEdit(idx) {
+  const c = currentCampaign;
+  const kpi = (idx !== undefined) ? c.kpis[idx] : null;
+
+  let rows = c.kpis.map((k, i) => {
+    const dim = getKpiDim(i);
+    return `
+      <div class="kpi-row">
+        <label>指标名称</label>
+        <input type="text" id="kpi_lbl_${i}" value="${k.label}" placeholder="如：品牌声量目标" />
+        <input type="text" id="kpi_val_${i}" value="${k.value}" placeholder="如：5000万" />
+        <select id="kpi_dim_${i}">
+          ${BSC_OPTS.map(o=>`<option value="${o.id}" ${o.id===dim.id?'selected':''}>${o.label}</option>`).join('')}
+        </select>
+      </div>`;
+  }).join('');
+
+  // 空行用于新增
+  const nextIdx = c.kpis.length;
+  rows += `
+      <div class="kpi-row">
+        <label>+ 新增指标</label>
+        <input type="text" id="kpi_lbl_${nextIdx}" placeholder="指标名称" />
+        <input type="text" id="kpi_val_${nextIdx}" placeholder="数值" />
+        <select id="kpi_dim_${nextIdx}">
+          ${BSC_OPTS.map(o=>`<option value="${o.id}">${o.label}</option>`).join('')}
+        </select>
+      </div>`;
+
+  document.getElementById('modalTitle').textContent = '✏️ 编辑战役指标（BSC维度）';
+  document.getElementById('modalBody').innerHTML = `
+    <div class="kpi-edit-grid">
+      <label></label><label>指标名称</label><label>数值</label><label>所属维度</label>
+      ${rows}
+    </div>`;
+  document.getElementById('modalFooter').innerHTML = `
+    <button onclick="closeModal()" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);padding:8px 16px;border-radius:6px;cursor:pointer">取消</button>
+    <button onclick="submitKpiEdit()" style="background:var(--accent);color:#fff;border:none;padding:8px 20px;border-radius:6px;cursor:pointer;font-weight:600">保存修改</button>`;
+  document.getElementById('modalMask').style.display = 'flex';
+}
+
+function submitKpiEdit() {
+  const c = currentCampaign;
+  // 读取已有指标
+  c.kpis.forEach((k, i) => {
+    const lbl = document.getElementById('kpi_lbl_'+i)?.value.trim();
+    const val = document.getElementById('kpi_val_'+i)?.value.trim();
+    if (lbl) k.label = lbl;
+    if (val) k.value = val;
+  });
+  // 新增行
+  const nextIdx = c.kpis.length;
+  const newLbl = document.getElementById('kpi_lbl_'+nextIdx)?.value.trim();
+  const newVal = document.getElementById('kpi_val_'+nextIdx)?.value.trim();
+  const newDim = document.getElementById('kpi_dim_'+nextIdx)?.value || 'customer';
+  if (newLbl && newVal) {
+    const colors = ['#e94560','#00b4d8','#845ec2','#06d6a0','#f5a623'];
+    c.kpis.push({ label: newLbl, value: newVal, color: colors[c.kpis.length % colors.length], pct: 0 });
+  }
+  closeModal();
+  renderBanner();
+  updateCounts();
+  showToast('指标已更新');
+}
+
+// 根据 KPI 索引推断所属 BSC 维度
+function getKpiDim(idx) {
+  if (currentCampaign.scenes === 'testdrive') {
+    return [{ id:'customer',idx:[0,1] },{ id:'financial',idx:[3] },{ id:'process',idx:[2] }]
+      .find(d=>d.idx.includes(idx)) || { id:'customer' };
+  }
+  return [{ id:'customer',idx:[0,2] },{ id:'financial',idx:[1,3] }]
+    .find(d=>d.idx.includes(idx)) || { id:'customer' };
+}
+
+function renderAll() {
+  renderOKR();
+  renderKR();
+  renderMatrix();
+  renderGantt();
+  renderDashboard();
+  renderReview();
+}
+
+// ============================================================
+// VIEW SWITCHING
+// ============================================================
+function switchView(name, sidebarEl, toggleEl) {
+  currentView = name;
+  // panels
+  document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+  const panel = document.getElementById('panel-' + name);
+  if (panel) panel.classList.add('active');
+  // vt-btns
+  document.querySelectorAll('.vt-btn').forEach(b => b.classList.remove('active'));
+  const vtBtn = document.getElementById('vt-' + name);
+  if (vtBtn) vtBtn.classList.add('active');
+  if (toggleEl) { document.querySelectorAll('.vt-btn').forEach(b => b.classList.remove('active')); toggleEl.classList.add('active'); }
+  // sidebar tabs
+  if (sidebarEl) { document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active')); sidebarEl.classList.add('active'); }
+
+  // 触发视图渲染
+  switch (name) {
+    case 'okr': renderOKR(); break;
+    case 'kr': renderKR(); break;
+    case 'matrix': renderMatrix(); break;
+    case 'gantt': renderGantt(); break;
+    case 'dashboard': renderDashboard(); break;
+    case 'review': renderReview(); break;
+  }
+}
+
+// ============================================================
+// FILTER
+// ============================================================
+function filterDept(dept, el) {
+  selectedDept = dept;
+  document.querySelectorAll('.dept-list .dept-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  renderAll();
+}
+function filterStatus(status, el) {
+  selectedStatus = status;
+  el.closest('.dept-list').querySelectorAll('.dept-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  renderAll();
+}
+function getFilteredActions() {
+  return currentCampaign.actions.filter(a => {
+    if (selectedDept !== 'all' && a.dept !== selectedDept) return false;
+    if (selectedStatus !== 'all' && a.status !== selectedStatus) return false;
+    return true;
+  });
+}
+
+function updateCounts() {
+  const actions = currentCampaign.actions;
+  document.getElementById('cnt-all').textContent = actions.length;
+  document.getElementById('cnt-doing').textContent = actions.filter(a=>a.status==='doing').length;
+  document.getElementById('cnt-risk').textContent = actions.filter(a=>a.status==='risk').length;
+  document.getElementById('cnt-done').textContent = actions.filter(a=>a.status==='done').length;
+  document.getElementById('cnt-todo').textContent = actions.filter(a=>a.status==='todo').length;
+  DEPTS.forEach(d => {
+    const el = document.getElementById('dept-cnt-'+d.id);
+    if (el) el.textContent = actions.filter(a=>a.dept===d.id).length;
+  });
+  const done = actions.filter(a=>a.status==='done').length;
+  document.getElementById('progressSummary').innerHTML = `共 <strong>${actions.length}</strong> 项行动 &nbsp;·&nbsp; 已完成 <strong>${done}</strong> 项 &nbsp;·&nbsp; 完成率 <strong>${Math.round(done/actions.length*100)}%</strong>`;
+}
+
+// ============================================================
+// OKR TREE VIEW — 三层嵌套结构
+// 战略目标 → 关键成功因素(KSF, 关联场景) → 行动目标(关联矩阵)
+// ============================================================
+function renderOKR() {
+  const panel = document.getElementById('panel-okr');
+  const allObjs = currentCampaign.objectives;
+
+  // 筛选逻辑：同时考虑行动目标是否属于被筛选的关键成功因素
+  const visibleKsfIds = new Set(
+    allObjs.filter(o => (selectedDept === 'all' || o.dept === selectedDept) && o.level === 'ksf').map(o => o.id)
+  );
+  const visibleActionIds = new Set(
+    allObjs.filter(o =>
+      o.level === 'action' &&
+      (selectedDept === 'all' || o.dept === selectedDept) &&
+      (!o.parentId || visibleKsfIds.has(o.parentId) || (o.parentId && allObjs.find(p=>p.id===o.parentId && (selectedDept==='all' || p.dept===selectedDept))))
+    ).map(o => o.id)
+  );
+  const visibleAllIds = new Set([...visibleKsfIds, ...visibleActionIds]);
+
+  const strategyObjs = allObjs.filter(o => o.level === 'strategy' && (selectedDept==='all' || o.dept===selectedDept));
+  const ksfObjs      = allObjs.filter(o => o.level === 'ksf'      && visibleAllIds.has(o.id));
+  const actionObjs   = allObjs.filter(o => o.level === 'action'   && visibleActionIds.has(o.id));
+
+  const levels = {
+    strategy: '战略目标',
+    ksf:      '关键成功因素',
+    action:   '行动目标'
+  };
+
+  const statusMap = {
+    'on-track':    ['badge-on-track',  '✅ 正常推进'],
+    'at-risk':     ['badge-at-risk',   '⚠️ 存在风险'],
+    'delayed':     ['badge-delayed',  '🔴 延期'],
+    'not-started': ['badge-not-started', '⬜ 未开始']
+  };
+
+  let html = '';
+
+  // ── 第一层：战略目标 ──
+  if (strategyObjs.length) {
+    html += '<div class="okr-section">';
+    strategyObjs.forEach(o => {
+      const dept = DEPTS.find(d => d.id === o.dept);
+      const fillColor = o.progress > 60 ? 'var(--green)' : o.progress > 30 ? 'var(--gold)' : 'var(--accent)';
+      html += `<div class="okr-card strategy-card ${activeDetailId===o.id?'selected':''}" onclick="showDetail('obj','${o.id}')">
+        <div class="okr-card-top">
+          <div class="okr-card-icon">${o.icon}</div>
+          <div class="okr-card-body">
+            <div style="font-size:14px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">🏆 战略目标</div>
+            <div class="okr-card-title">${o.title}</div>
+            <div class="okr-card-desc">${o.desc}</div>
+            <div class="okr-card-meta">
+              <span class="badge badge-dept">${dept?.icon} ${dept?.name}</span>
+              <span class="badge ${statusMap[o.status][0]}">${statusMap[o.status][1]}</span>
+            </div>
+          </div>
+        </div>
+        <div class="okr-progress">
+          <div class="okr-progress-row">
+            <span>战略进度</span>
+            <div class="prog-bar"><div class="prog-fill" style="background:${fillColor};width:${o.progress}%"></div></div>
+            <span class="prog-pct" style="color:${fillColor}">${o.progress}%</span>
+          </div>
+        </div>
+        <div class="kr-list">
+          ${o.krs.map(kr=>`<div class="kr-item"><div class="kr-bullet" style="background:${dept?.color||'#888'}"></div><div class="kr-text">${kr.text}</div><div class="kr-val">${kr.val}</div></div>`).join('')}
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+    if (ksfObjs.length) html += '<div class="connector-line" style="height:28px"></div>';
+  }
+
+  // ── 第二层：关键成功因素 ──
+  if (ksfObjs.length) {
+    html += '<div class="okr-section">';
+    ksfObjs.forEach(ksf => {
+      const dept  = DEPTS.find(d => d.id === ksf.dept);
+      const scene = SCENES.find(s => s.id === ksf.sceneId);
+      const linkedActions = actionObjs.filter(a => a.parentId === ksf.id);
+      const fillColor = ksf.progress > 60 ? 'var(--green)' : ksf.progress > 30 ? 'var(--gold)' : 'var(--accent)';
+      // 行动目标进度
+      const actionPct = linkedActions.length
+        ? Math.round(linkedActions.reduce((s,a)=>s+(a.status==='done'?100:a.status==='doing'?60:a.status==='risk'?30:0),0)/linkedActions.length)
+        : 0;
+
+      html += `<div class="ksf-block ${activeDetailId===ksf.id?'selected':''}" onclick="showDetail('obj','${ksf.id}')">
+        <div class="okr-card-top">
+          <div class="okr-card-icon">${ksf.icon}</div>
+          ${scene ? `<div class="okr-scene-tag">${scene.icon} ${scene.name}</div>` : ''}
+          <div class="okr-card-body">
+            <div style="font-size:14px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">📌 关键成功因素</div>
+            <div class="okr-card-title">${ksf.title}</div>
+            <div class="okr-card-desc">${ksf.desc}</div>
+            <div class="okr-card-meta">
+              <span class="badge badge-dept">${dept?.icon} ${dept?.name}</span>
+              <span class="badge ${statusMap[ksf.status][0]}">${statusMap[ksf.status][1]}</span>
+              ${linkedActions.length ? `<span class="badge" style="background:rgba(132,94,194,.15);color:var(--purple)">🎯 ${linkedActions.length}个行动目标</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="okr-progress">
+          <div class="okr-progress-row">
+            <span>KSF进度</span>
+            <div class="prog-bar"><div class="prog-fill" style="background:${fillColor};width:${ksf.progress}%"></div></div>
+            <span class="prog-pct" style="color:${fillColor}">${ksf.progress}%</span>
+          </div>
+          ${linkedActions.length ? `<div class="okr-progress-row" style="margin-top:6px">
+            <span style="font-size:11px">行动目标达成率</span>
+            <div class="prog-bar"><div class="prog-fill" style="background:var(--purple);width:${actionPct}%"></div></div>
+            <span class="prog-pct" style="color:var(--purple)">${actionPct}%</span>
+          </div>` : ''}
+        </div>
+        <div class="kr-list">
+          ${ksf.resultMetric ? `<div class="kr-item" style="padding:8px 0"><div class="kr-bullet" style="background:${scene?.color||dept?.color||'#888'};width:8px;height:8px"></div><div class="kr-text" style="font-weight:600;color:var(--text)">📊 ${ksf.resultMetric.text}</div><div class="kr-val" style="font-size:14px">${ksf.resultMetric.val}</div></div>` : ''}
+        </div>`;
+
+      // 嵌套的行动目标
+      if (linkedActions.length) {
+        html += `<div class="action-objectives-list">`;
+        linkedActions.forEach(ao => {
+          const aoDept = DEPTS.find(d => d.id === ao.dept);
+          const aoScene = SCENES.find(s => s.id === ao.sceneId);
+          const aoFillColor = ao.progress > 60 ? 'var(--green)' : ao.progress > 30 ? 'var(--gold)' : 'var(--accent)';
+          html += `<div class="ao-card ${activeDetailId===ao.id?'selected':''}" onclick="event.stopPropagation();showDetail('obj','${ao.id}')">
+            <div class="ao-left">
+              <div style="font-size:10px;color:var(--text3);margin-bottom:2px">▶ 行动目标</div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:4px">${ao.icon} ${ao.title}</div>
+              <div style="font-size:11px;color:var(--text3)">${aoDept?.icon} ${aoDept?.name}${aoScene ? ` · ${aoScene.icon} ${aoScene.name}` : ''}</div>
+            </div>
+            <div class="ao-right">
+              <div class="prog-bar" style="width:80px"><div class="prog-fill" style="background:${aoFillColor};width:${ao.progress}%"></div></div>
+              <span style="font-size:11px;font-weight:600;color:${aoFillColor}">${ao.progress}%</span>
+            </div>
+          </div>`;
+        });
+        html += `</div>`;
+      }
+
+      html += '</div>'; // end ksf-block
+    });
+    html += '</div>';
+  }
+
+  panel.innerHTML = html;
+}
+
+// ============================================================
+// KR LIST VIEW → GSA 链路（按场景分组）
+// ============================================================
+function renderKR() {
+  const panel = document.getElementById('panel-kr');
+  const ksfs = currentCampaign.objectives.filter(o => o.level === 'ksf');
+  const actions = currentCampaign.actions;
+
+  let html = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px">`;
+
+  ksfs.forEach(ksf => {
+    const dept   = DEPTS.find(d => d.id === ksf.dept);
+    const scene  = SCENES.find(s => s.id === ksf.sceneId);
+    const linked = actions.filter(a => a.objId === ksf.id);
+    const deptActs = actions.filter(a => a.scene === ksf.sceneId);
+    const fillColor = ksf.progress > 60 ? 'var(--green)' : ksf.progress > 30 ? 'var(--gold)' : 'var(--accent)';
+
+    html += `<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border);background:linear-gradient(135deg,rgba(0,180,216,.08),transparent);position:relative">
+        ${scene ? `<div class="okr-scene-tag" style="top:12px;right:14px">${scene.icon} ${scene.name}</div>` : ''}
+        <div style="display:flex;align-items:flex-start;gap:10px">
+          <span style="font-size:22px">${ksf.icon}</span>
+          <div style="flex:1">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+              <span class="badge" style="background:rgba(0,180,216,.15);color:var(--teal);font-size:12px;font-weight:700">📌 关键成功因素</span>
+            </div>
+            <div style="font-size:14px;font-weight:600;margin-bottom:3px">${ksf.title}</div>
+            <div style="font-size:12px;color:var(--text2)">${ksf.desc}</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+              <span class="badge badge-dept" style="font-size:10px">${dept?.icon} ${dept?.name}</span>
+              <div style="flex:1;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden">
+                <div style="width:${ksf.progress}%;height:100%;background:${fillColor};border-radius:3px"></div>
+              </div>
+              <span style="font-size:11px;font-weight:600;color:${fillColor}">${ksf.progress}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="padding:10px 16px 14px;display:flex;flex-direction:column;gap:10px">
+        ${ksf.resultMetric ? `
+        <div style="background:linear-gradient(135deg,rgba(0,180,216,.1),rgba(0,180,216,.03));border-radius:8px;padding:12px;border:1px solid rgba(0,180,216,.2)">
+          <div style="font-size:12px;color:var(--teal);text-transform:uppercase;letter-spacing:.8px;font-weight:700;margin-bottom:8px">📊 结果指标</div>
+          <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px">${ksf.resultMetric.text}</div>
+          <div style="display:flex;gap:12px">
+            <div style="flex:1;background:var(--surface);border-radius:6px;padding:8px 10px;text-align:center">
+              <div style="font-size:10px;color:var(--text3);margin-bottom:2px">现状</div>
+              <div style="font-size:15px;font-weight:700;color:var(--accent)">${ksf.resultMetric.val.split('/')[0] || '—'}</div>
+            </div>
+            <div style="display:flex;align-items:center;font-size:16px;color:var(--text3)">→</div>
+            <div style="flex:1;background:var(--surface);border-radius:6px;padding:8px 10px;text-align:center">
+              <div style="font-size:10px;color:var(--text3);margin-bottom:2px">目标</div>
+              <div style="font-size:15px;font-weight:700;color:var(--teal)">${ksf.resultMetric.val.split('/')[1] || '—'}</div>
+            </div>
+          </div>
+        </div>` : ''}
+        <div style="background:var(--surface2);border-radius:8px;padding:12px;border:1px solid var(--border)">
+          <div style="font-size:13px;color:var(--purple);font-weight:700;margin-bottom:10px">🎯 关键结果与行动计划</div>
+          ${ksf.krs.map((kr, krIdx) => {
+            const krActions = linked.filter(a => a.krIdx === krIdx);
+            const statusMap = { done:'已完成', doing:'进行中', risk:'有风险', todo:'未开始' };
+            const colorMap = { done:'var(--green)', doing:'var(--teal)', risk:'var(--accent)', todo:'var(--text3)' };
+            const tiers = [
+              { id:'hq',     label:'总部端', icon:'🏢', color:'#3a86ff' },
+              { id:'region', label:'区域端', icon:'📍', color:'#f5a623' },
+              { id:'store',  label:'门店端', icon:'🏪', color:'#845ec2' },
+            ];
+            return `
+            <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)">
+              <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--surface);border-radius:6px;margin-bottom:6px">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--teal);flex-shrink:0"></div>
+                <span style="font-size:12px;font-weight:600;flex:1;color:var(--text)">${kr.text}</span>
+                <span style="font-size:13px;font-weight:700;color:var(--teal)">${kr.val}</span>
+              </div>
+              ${krActions.length ? tiers.map(tier => {
+                const tierActions = krActions.filter(a => (a.tier || 'hq') === tier.id);
+                if (!tierActions.length) return '';
+                return `
+                <div style="margin-bottom:4px">
+                  <div style="font-size:10px;color:${tier.color};font-weight:700;margin:4px 0 2px 12px;letter-spacing:.5px">${tier.icon} ${tier.label}</div>
+                  ${tierActions.map(a => `
+                  <div style="display:flex;align-items:center;gap:8px;padding:4px 8px 4px 20px;border-bottom:1px dashed var(--border)">
+                    <span style="width:6px;height:6px;border-radius:50%;background:${colorMap[a.status]||'#888'};flex-shrink:0"></span>
+                    <span style="flex:1;font-size:12px;color:var(--text2)">${a.title}</span>
+                    <span style="font-size:10px;color:var(--text3)">${a.owner} · ${a.due}</span>
+                    <span style="font-size:10px;color:${colorMap[a.status]||'var(--text3)'};font-weight:600">${statusMap[a.status]||''}</span>
+                  </div>`).join('')}
+                </div>`;
+              }).join('') : '<div style="padding:4px 8px 4px 20px;font-size:11px;color:var(--text3)">暂无关联行动计划</div>'}
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>`;
+  });
+
+  html += '</div>';
+  panel.innerHTML = html;
+}
+
+// ============================================================
+// MATRIX VIEW
+// ============================================================
+function renderMatrix() {
+  const panel = document.getElementById('panel-matrix');
+  const depts = selectedDept === 'all' ? DEPTS : DEPTS.filter(d=>d.id===selectedDept);
+  let html = '<div class="matrix-wrap"><table class="matrix-table"><thead><tr><th class="th-dept">部门 / 场景</th>';
+  SCENES.forEach(s => { html += `<th>${s.icon} ${s.name}</th>`; });
+  html += '</tr></thead><tbody>';
+  depts.forEach(dept => {
+    html += `<tr><td class="td-dept">
+      <div class="dept-header"><span style="width:8px;height:8px;border-radius:50%;background:${dept.color};display:inline-block"></span>${dept.icon} ${dept.name}</div>
+    </td>`;
+    SCENES.forEach(scene => {
+      let acts = currentCampaign.actions.filter(a => a.dept===dept.id && a.scene===scene.id);
+      if (selectedStatus !== 'all') acts = acts.filter(a=>a.status===selectedStatus);
+      html += '<td><div class="action-cell">';
+      acts.forEach(a => {
+        const statusClass = `status-${a.status}`;
+        const statusIcon = { done:'✅', doing:'🔵', risk:'⚠️', todo:'⬜' }[a.status] || '';
+        const tierBadges = { hq:'🏢', region:'📍', store:'🏪' };
+        const tierBadge = tierBadges[a.tier||'hq'] || '';
+        html += `<div class="action-item ${statusClass}" style="position:relative">
+          <div class="ai-title" onclick="showDetail('action','${a.id}')" style="cursor:pointer">${statusIcon} ${a.title}</div>
+          <div class="ai-meta"><span class="ai-owner">${tierBadge} 👤 ${a.owner}</span><span class="ai-due">📅 ${a.due}</span></div>
+          <button onclick="deleteAction('${a.id}')" title="删除" style="position:absolute;top:4px;right:4px;background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;line-height:1;padding:2px 4px;border-radius:4px;opacity:0.5;transition:opacity .15s" onmouseover="this.style.opacity='1';this.style.color='#e94560'" onmouseout="this.style.opacity='0.5';this.style.color='var(--text3)'">✕</button>
+        </div>`;
+      });
+      html += `<button class="add-action-btn" onclick="openModal('addAction','${dept.id}','${scene.id}')">+ 添加</button></div></td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+  panel.innerHTML = html;
+}
+
+// ============================================================
+// GANTT VIEW
+// ============================================================
+function renderGantt() {
+  const panel = document.getElementById('panel-gantt');
+  const weeks = ['4/7','4/14','4/21','4/28','5/5','5/12','5/19','5/26','6/2','6/9'];
+  let html = '<div class="gantt-wrap"><table class="gantt-table"><thead><tr><th class="th-name">任务 / 负责人</th>';
+  weeks.forEach((w,i) => { html += `<th class="th-week" style="position:relative">${w}${i===2?'<div class="today-line"></div>':''}</th>`; });
+  html += '</tr></thead><tbody>';
+  const depts = selectedDept === 'all' ? DEPTS : DEPTS.filter(d=>d.id===selectedDept);
+  depts.forEach(dept => {
+    const acts = currentCampaign.actions.filter(a=>a.dept===dept.id && (selectedStatus==='all'||a.status===selectedStatus));
+    if (!acts.length) return;
+    html += `<tr class="gantt-row group-row"><td colspan="${weeks.length+1}">
+      <span class="task-dept-dot" style="background:${dept.color};display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px"></span>
+      ${dept.icon} ${dept.name}</td></tr>`;
+    acts.forEach((a, ai) => {
+      html += `<tr class="gantt-row task-row"><td>
+        <div class="task-name">
+          <span class="task-dept-dot" style="background:${dept.color}"></span>
+          <div><div>${a.title}</div><div class="task-owner">${a.owner}</div></div>
+          <button onclick="deleteAction('${a.id}')" title="删除" style="margin-left:auto;background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;padding:2px 6px;border-radius:4px;opacity:0.5;flex-shrink:0;transition:opacity .15s" onmouseover="this.style.opacity='1';this.style.color='#e94560'" onmouseout="this.style.opacity='0.5';this.style.color='var(--text3)'">✕</button>
+        </div></td>`;
+      const barColors = { done:'#06d6a0', doing:'#00b4d8', risk:'#f5a623', todo:'#6e7681' };
+      const barStart = [1,2,2,3,0,1,3,2,1,0,2,3,1,4,0,2,3,1,2,0,0,0,0][ai % 23];
+      const barLen = [2,3,2,4,3,2,1,3,2,3,2,4,2,3,2,3,2,3,2,2,8,8,8][ai % 23];
+      weeks.forEach((w, wi) => {
+        html += `<td class="gantt-bar-cell" style="position:relative">`;
+        if (wi === barStart) {
+          const w = Math.min(barLen * 60, 60 * (10-barStart));
+          html += `<div class="gantt-bar" style="background:${barColors[a.status]};width:${barLen * 58}px;left:4px" title="${a.title}">${a.title}</div>`;
+        }
+        html += '</td>';
+      });
+      html += '</tr>';
+    });
+  });
+  html += '</tbody></table></div>';
+  panel.innerHTML = html;
+}
+
+// ============================================================
+// DASHBOARD VIEW
+// ============================================================
+function renderDashboard() {
+  const panel = document.getElementById('panel-dashboard');
+  const acts = currentCampaign.actions;
+  const done = acts.filter(a=>a.status==='done').length;
+  const doing = acts.filter(a=>a.status==='doing').length;
+  const risk = acts.filter(a=>a.status==='risk').length;
+  const todo = acts.filter(a=>a.status==='todo').length;
+  const total = acts.length;
+
+  const deptStats = DEPTS.map(d => {
+    const da = acts.filter(a=>a.dept===d.id);
+    const dDone = da.filter(a=>a.status==='done').length;
+    return { ...d, total: da.length, done: dDone, pct: da.length ? Math.round(dDone/da.length*100) : 0 };
+  }).filter(d=>d.total>0);
+
+  // 试驾战役专属漏斗图
+  const funnelHtml = currentCampaign.scenes === 'testdrive' ? `
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:24px">
+    <div style="font-size:14px;font-weight:600;margin-bottom:6px">🚗 试驾转化漏斗 — 核心指标全览</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:20px">目标值 vs 当前值，点击各环节可查看详情</div>
+    <div style="display:flex;align-items:flex-end;gap:0;justify-content:center;margin-bottom:24px">
+      ${[
+        { label:'线上曝光触达', val:'48万UV', target:'80万UV', pct:60, w:100, color:'#845ec2', icon:'📲' },
+        { label:'试驾预约量',   val:'3200次', target:'5000次', pct:64, w:85,  color:'#00b4d8', icon:'📅' },
+        { label:'到店率',       val:'72%',    target:'85%',   pct:85, w:70,  color:'#06d6a0', icon:'🏪' },
+        { label:'深度试驾占比', val:'41%',    target:'60%',   pct:68, w:55,  color:'#f5a623', icon:'🚗' },
+        { label:'试驾转化率',   val:'18%',    target:'25%',   pct:72, w:40,  color:'#e94560', icon:'💰' },
+      ].map((s,i)=>`
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:0">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:6px;text-align:center">${s.icon} ${s.label}</div>
+        <div style="width:100%;max-width:${s.w+20}px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:6px 6px 0 0;overflow:hidden;position:relative" 
+             title="${s.label}: ${s.val} / 目标 ${s.target}">
+          <div style="width:100%;background:${s.color};opacity:.85;padding:20px 0 12px;position:relative">
+            <div style="text-align:center;font-size:16px;font-weight:700;color:#fff">${s.val}</div>
+            <div style="text-align:center;font-size:10px;color:rgba(255,255,255,.7);margin-top:2px">目标 ${s.target}</div>
+          </div>
+          <div style="height:4px;background:var(--surface2)"><div style="width:${s.pct}%;height:100%;background:${s.color}"></div></div>
+        </div>
+        <div style="font-size:10px;color:${s.color};font-weight:600;margin-top:4px">${s.pct}%</div>
+        ${i<4?`<div style="color:var(--text3);font-size:18px;margin-top:2px">→</div>`:''}
+      </div>`).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">
+      ${[
+        { label:'引流预约', color:'#845ec2', icon:'📲', tip:'优化小程序预约流程、多渠道投放精准触达' },
+        { label:'到店接待', color:'#00b4d8', icon:'🏪', tip:'标准化接待SOP、减少等待、提升专业度' },
+        { label:'试驾体验', color:'#06d6a0', icon:'🚗', tip:'场景化路线、深度讲解、30分钟+沉浸体验' },
+        { label:'试驾转化', color:'#f5a623', icon:'💰', tip:'72h黄金窗口、专属权益、异议处理话术' },
+        { label:'后续运营', color:'#e94560', icon:'🌱', tip:'未转化客户标签运营、二次邀约、私域激活' },
+      ].map(s=>`
+      <div style="background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:8px;padding:10px;border-top:2px solid ${s.color}">
+        <div style="font-size:12px;font-weight:600;margin-bottom:4px">${s.icon} ${s.label}</div>
+        <div style="font-size:11px;color:var(--text3);line-height:1.4">${s.tip}</div>
+      </div>`).join('')}
+    </div>
+  </div>` : '';
+
+  let html = funnelHtml + `
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px">
+    ${[
+      {l:'总行动项',v:total,c:'#8b949e'},
+      {l:'进行中',v:doing,c:'#00b4d8'},
+      {l:'有风险',v:risk,c:'#f5a623'},
+      {l:'已完成',v:done,c:'#06d6a0'},
+    ].map(s=>`
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center">
+      <div style="font-size:32px;font-weight:700;color:${s.c}">${s.v}</div>
+      <div style="font-size:13px;color:var(--text2);margin-top:4px">${s.l}</div>
+    </div>`).join('')}
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px">
+      <div style="font-size:14px;font-weight:600;margin-bottom:16px">📊 各部门完成率</div>
+      ${deptStats.map(d=>`
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <span style="font-size:13px;min-width:90px;color:var(--text2)">${d.icon} ${d.name}</span>
+        <div style="flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden">
+          <div style="width:${d.pct}%;height:100%;background:${d.color};border-radius:4px"></div>
+        </div>
+        <span style="font-size:12px;min-width:32px;text-align:right;color:${d.color};font-weight:600">${d.pct}%</span>
+        <span style="font-size:11px;color:var(--text3)">${d.done}/${d.total}</span>
+      </div>`).join('')}
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px">
+      <div style="font-size:14px;font-weight:600;margin-bottom:16px">⚠️ 风险预警</div>
+      ${acts.filter(a=>a.status==='risk').map(a=>{
+        const dept = DEPTS.find(d=>d.id===a.dept);
+        return `<div style="background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.2);border-radius:8px;padding:10px 12px;margin-bottom:8px">
+          <div style="font-size:13px;font-weight:500">${a.title}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:3px">${dept?.icon} ${dept?.name} &nbsp;·&nbsp; 📅 ${a.due} &nbsp;·&nbsp; 👤 ${a.owner}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px">
+    <div style="font-size:14px;font-weight:600;margin-bottom:16px">${currentCampaign.scenes==='testdrive'?'🚗 各环节行动覆盖热力图':'📣 场景覆盖热力图'}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead><tr><th style="padding:6px;text-align:left;color:var(--text3)">部门</th>
+      ${SCENES.map(s=>`<th style="padding:6px;text-align:center;color:var(--text3)">${s.icon} ${s.name}</th>`).join('')}
+      </tr></thead><tbody>
+      ${DEPTS.map(dept=>{
+        const deptActs = acts.filter(a=>a.dept===dept.id);
+        if (!deptActs.length) return '';
+        return `<tr><td style="padding:6px;font-size:13px;color:var(--text2)">${dept.icon} ${dept.name}</td>
+        ${SCENES.map(scene=>{
+          const n = deptActs.filter(a=>a.scene===scene.id).length;
+          const opacity = n ? Math.min(.2 + n*0.2, 1) : .03;
+          return `<td style="padding:4px;text-align:center">
+            <div style="background:${dept.color};opacity:${opacity};border-radius:4px;padding:4px 0;min-width:36px">
+              <span style="opacity:${n?1:0};color:#fff;font-weight:700">${n||''}</span>
+            </div></td>`;
+        }).join('')}</tr>`;
+      }).join('')}
+      </tbody>
+    </table>
+  </div>`;
+  panel.innerHTML = html;
+}
+
+// ============================================================
+// RENDER REVIEW (复盘闭环)
+// ============================================================
+const REVIEW_DIMS = [
+  { id:'体验', icon:'🎯', color:'#e94560' },
+  { id:'流程', icon:'🔄', color:'#00b4d8' },
+  { id:'制度', icon:'📋', color:'#845ec2' },
+  { id:'工具', icon:'🛠️', color:'#f5a623' },
+  { id:'绩效', icon:'📊', color:'#06d6a0' },
+  { id:'能力', icon:'💪', color:'#3a86ff' },
+  { id:'组织', icon:'🏢', color:'#ff6b35' },
+];
+
+function renderReview() {
+  const panel = document.getElementById('panel-review');
+  const reviews = currentCampaign.reviews || [];
+
+  if (!reviews || reviews.length === 0) {
+    panel.innerHTML = `
+      <div class="review-empty">
+        <div class="icon">📋</div>
+        <div class="text">暂无需要复盘的目标项</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:8px">当关键成功要素未在规定时间内达成目标时，将自动纳入复盘清单</div>
+      </div>
+    `;
+    return;
+  }
+
+  // 统计各维度根因数量
+  const dimCounts = {};
+  REVIEW_DIMS.forEach(d => dimCounts[d.id] = 0);
+  reviews.forEach(r => {
+    r.rootCauses.forEach(rc => { if (dimCounts[rc.dim] !== undefined) dimCounts[rc.dim]++; });
+  });
+
+  const statusIcons = { delayed:'⏰', 'at-risk':'⚠️', 'on-track':'✅' };
+  const statusLabels = { delayed:'未达成', 'at-risk':'有风险', 'on-track':'正常' };
+
+  let html = `
+    <div class="review-header">
+      <div>
+        <h2>📋 复盘闭环 <span style="font-size:14px;font-weight:400;color:var(--text3)">— ${reviews.length} 项待复盘</span></h2>
+        <div class="subtitle">针对未达成目标的关键成功要素，分析根因并制定解决方案，形成行动闭环</div>
+      </div>
+    </div>
+
+    <!-- 维度分析概览 -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 20px;margin-bottom:20px">
+      <div style="font-size:13px;font-weight:600;margin-bottom:12px">🔍 根因维度分布（点击可筛选）</div>
+      <div class="review-dim-grid">
+        ${REVIEW_DIMS.map(d => `
+          <div class="review-dim-chip" onclick="filterReviewDim('${d.id}', this)" title="查看${d.id}维度根因">
+            <span class="dim-icon">${d.icon}</span>
+            <span class="dim-name">${d.id}</span>
+            <span class="dim-count">${dimCounts[d.id]}个根因</span>
+          </div>
+        `).join('')}
+      </div>
+      <div style="font-size:11px;color:var(--text3)">提示：点击卡片可筛选对应维度的根因，生成解决方案后可一键转为行动计划</div>
+    </div>
+
+    <div class="review-cards">
+      ${reviews.map((r, idx) => `
+        <div class="review-card" id="review-card-${r.id}">
+          <div class="review-card-header">
+            <span class="status-icon">${statusIcons[r.status] || '⚠️'}</span>
+            <div class="info">
+              <div class="ksf-label">关键成功要素 · ${statusLabels[r.status] || r.status}</div>
+              <div class="ksf-title">${r.ksfTitle}</div>
+              <div class="gap-info">
+                <div class="gap-item"><span class="gap-label">目标:</span><span class="gap-val target">${r.target}</span></div>
+                <div class="gap-item"><span class="gap-label">实际:</span><span class="gap-val actual">${r.actual}</span></div>
+                <div class="gap-item"><span class="gap-label">差距:</span><span class="gap-val gap">${r.gap}</span></div>
+                <div class="gap-item"><span class="gap-label">关联任务:</span><span style="font-size:12px;color:var(--text2)">${r.relatedActions.length}项</span></div>
+              </div>
+            </div>
+            <div class="review-card-actions">
+              <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="openReviewEdit('${r.id}')" title="编辑目标与实际值">✏️ 编辑</button>
+              <button class="btn btn-outline" style="font-size:11px;padding:4px 10px" onclick="expandReviewCard('${r.id}')">展开详情</button>
+            </div>
+          </div>
+          <div class="review-card-body" id="review-body-${r.id}" style="display:none">
+            <!-- 根因分析 -->
+            <div class="review-section-title">🔎 根因分析 <button class="btn btn-ghost" style="font-size:11px;padding:2px 8px;margin-left:8px" onclick="addRootCause('${r.id}')">+ 新增</button></div>
+            <div class="root-cause-list" id="rc-list-${r.id}">
+              ${r.rootCauses.map((rc, ri) => `
+                <div class="root-cause-item" data-dim="${rc.dim}" id="rc-${r.id}-${ri}">
+                  <span class="dim-tag">${rc.dim}</span>
+                  <span class="cause-text">${rc.text}</span>
+                  <div class="level-bar" title="严重程度: ${rc.level}/5">
+                    ${[1,2,3,4,5].map(l => '<div class="level-pip ' + (l <= rc.level ? 'active' : '') + '"></div>').join('')}
+                  </div>
+                  <button class="edit-del-btn" onclick="editRootCause('${r.id}', ${ri})" title="编辑">✏️</button>
+                  <button class="edit-del-btn" onclick="deleteRootCause('${r.id}', ${ri})" title="删除">🗑️</button>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- 解决方案 -->
+            <div class="review-section-title">💡 解决方案 <button class="btn btn-ghost" style="font-size:11px;padding:2px 8px;margin-left:8px" onclick="addSolution('${r.id}')">+ 新增</button></div>
+            <div class="solution-list" id="sol-list-${r.id}">
+              ${r.solutions.map((sol, si) => {
+                const deptInfo = DEPTS.find(d => d.id === sol.dept);
+                const hasGenTasks = sol.tasks && sol.tasks.length > 0;
+                return `
+                  <div class="solution-item" id="sol-${r.id}-${si}">
+                    <div class="sol-info">
+                      <div class="sol-dim-dept">
+                        <span class="dim-tag">${sol.dim}</span>
+                        ${deptInfo ? '<span class="dept-tag" style="background:' + deptInfo.color + '22;color:' + deptInfo.color + '">' + deptInfo.icon + ' ' + deptInfo.name + '</span>' : ''}
+                      </div>
+                      <div class="sol-text">${sol.text}</div>
+                      <div class="sol-actions">
+                        <span class="priority-tag ${sol.priority}">${sol.priority === 'high' ? '高优' : sol.priority === 'medium' ? '中优' : '低优'}</span>
+                        <button class="edit-del-btn" onclick="editSolution('${r.id}', ${si})" title="编辑">✏️</button>
+                        <button class="edit-del-btn" onclick="deleteSolution('${r.id}', ${si})" title="删除">🗑️</button>
+                        ${hasGenTasks
+                          ? '<button class="btn-task generated">✓ 已生成 ' + sol.tasks.length + ' 项任务</button>'
+                          : '<button class="btn-task" onclick="generateTask(\'' + r.id + '\', ' + si + ')">+ 生成任务</button>'
+                        }
+                      </div>
+                      ${hasGenTasks ? `
+                        <div class="generated-tasks">
+                          ${sol.tasks.map(t => '<div class="gen-task-item">' + t.title + ' <span style="color:var(--text3);font-size:10px">@' + (t.owner || deptInfo?.name || '') + ' ' + (t.due || '') + '</span></div>').join('')}
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  panel.innerHTML = html;
+}
+
+function expandReviewCard(id) {
+  const body = document.getElementById('review-body-' + id);
+  if (body.style.display === 'none') {
+    body.style.display = 'block';
+  } else {
+    body.style.display = 'none';
+  }
+}
+
+function openReviewEdit(id) {
+  const review = currentCampaign.reviews.find(r => r.id === id);
+  if (!review) return;
+
+  const card = document.getElementById('review-card-' + id);
+  const body = document.getElementById('review-body-' + id);
+
+  // 如果已存在编辑表单，先移除
+  const existingForm = card.querySelector('.review-edit-form');
+  if (existingForm) { existingForm.remove(); return; }
+
+  // 关闭详情
+  if (body) body.style.display = 'none';
+
+  const formHtml = `
+    <div class="review-edit-form">
+      <div class="form-row">
+        <label>目标值</label>
+        <input type="text" id="edit-target-${id}" value="${review.target}" placeholder="如: 90%">
+      </div>
+      <div class="form-row">
+        <label>实际值</label>
+        <input type="text" id="edit-actual-${id}" value="${review.actual}" placeholder="如: 72%">
+      </div>
+      <div class="form-row">
+        <label>差距</label>
+        <input type="text" id="edit-gap-${id}" value="${review.gap}" placeholder="如: -18%">
+      </div>
+      <div class="form-row">
+        <label>状态</label>
+        <select id="edit-status-${id}" style="flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:4px;font-size:13px">
+          <option value="delayed" ${review.status === 'delayed' ? 'selected' : ''}>未达成</option>
+          <option value="at-risk" ${review.status === 'at-risk' ? 'selected' : ''}>有风险</option>
+          <option value="on-track" ${review.status === 'on-track' ? 'selected' : ''}>正常</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" style="font-size:12px" onclick="this.closest('.review-edit-form').remove()">取消</button>
+        <button class="btn btn-primary" style="font-size:12px" onclick="submitReviewEdit('${id}')">保存</button>
+      </div>
+    </div>
+  `;
+
+  card.insertAdjacentHTML('beforeend', formHtml);
+}
+
+function submitReviewEdit(id) {
+  const review = currentCampaign.reviews.find(r => r.id === id);
+  if (!review) return;
+
+  review.target = document.getElementById('edit-target-' + id).value;
+  review.actual = document.getElementById('edit-actual-' + id).value;
+  review.gap = document.getElementById('edit-gap-' + id).value;
+  review.status = document.getElementById('edit-status-' + id).value;
+
+  saveData();
+  renderReview();
+  showToast('目标数据已更新', 'success');
+}
+
+function filterReviewDim(dim, el) {
+  el.classList.toggle('active');
+  const isActive = el.classList.contains('active');
+  document.querySelectorAll('.root-cause-item').forEach(item => {
+    if (isActive) {
+      item.style.display = item.dataset.dim === dim ? 'flex' : 'none';
+    } else {
+      item.style.display = 'flex';
+    }
+  });
+}
+
+function generateTask(reviewId, solIdx) {
+  const review = currentCampaign.reviews.find(r => r.id === reviewId);
+  if (!review) return;
+  const sol = review.solutions[solIdx];
+  if (!sol) return;
+
+  // 打开行动计划弹窗，传入复盘来源信息
+  currentModalType = 'addActionFromReview';
+  currentReviewContext = { reviewId, solIdx, sol, review };
+
+  const overlay = document.getElementById('modalOverlay');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+
+  overlay.classList.add('open');
+  title.textContent = '📋 生成行动计划';
+
+  const ksfOptions = currentCampaign.objectives
+    .filter(o => o.level === 'ksf' || o.level === 'action')
+    .map(o => `<option value="${o.id}" ${o.id === review.ksfId ? 'selected' : ''}>${o.icon} ${o.title}</option>`)
+    .join('');
+
+  body.innerHTML = `
+    <div class="form-group"><label class="form-label">行动名称</label>
+      <input class="form-input" id="gt-title" placeholder="输入行动名称..." value="${sol.text}"></div>
+    <div class="form-group"><label class="form-label">关联关键成功要素</label>
+      <select class="form-select" id="action-obj-select">${ksfOptions}</select></div>
+    <div class="form-group"><label class="form-label">执行层级</label>
+      <select class="form-select" id="gt-tier"><option value="hq">🏢 总部端</option><option value="region">📍 区域端</option><option value="store">🏪 门店端</option></select></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">负责部门</label>
+        <select class="form-select" id="gt-dept">${DEPTS.map(d=>`<option value="${d.id}" ${d.id===sol.dept?'selected':''}>${d.icon} ${d.name}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label">工作场景</label>
+        <select class="form-select" id="gt-scene">${SCENES.map(s=>`<option value="${s.id}">${s.icon} ${s.name}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">负责人</label>
+        <input class="form-input" id="gt-owner" placeholder="负责人姓名"></div>
+      <div class="form-group"><label class="form-label">截止日期</label>
+        <input class="form-input" type="date" id="gt-due"></div>
+    </div>
+    <div class="form-group"><label class="form-label">任务状态</label>
+      <select class="form-select" id="gt-status"><option value="todo">未开始</option><option value="doing">进行中</option><option value="risk">有风险</option><option value="done">已完成</option></select></div>
+  `;
+}
+
+let currentReviewContext = null;
+
+// 根因编辑
+function editRootCause(reviewId, rcIdx) {
+  const review = currentCampaign.reviews.find(r => r.id === reviewId);
+  if (!review) { console.error('未找到review:', reviewId); return; }
+  const rc = review.rootCauses[rcIdx];
+  if (!rc) { console.error('未找到rootCause:', rcIdx); return; }
+
+  const container = document.getElementById('rc-' + reviewId + '-' + rcIdx);
+  if (!container) { console.error('未找到container'); return; }
+  const existingForm = container.querySelector('.item-edit-form');
+  if (existingForm) { existingForm.remove(); return; }
+
+  const dims = ['体验', '流程', '制度', '工具', '绩效', '能力', '组织'];
+  const formHtml = `
+    <div class="item-edit-form">
+      <div class="form-row">
+        <label>维度</label>
+        <select id="rc-dim-${reviewId}-${rcIdx}">
+          ${dims.map(d => '<option value="' + d + '"' + (d === rc.dim ? ' selected' : '') + '>' + d + '</option>').join('')}
+        </select>
+      </div>
+      <div class="form-row">
+        <label>根因</label>
+        <textarea id="rc-text-${reviewId}-${rcIdx}">${(rc.text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
+      </div>
+      <div class="form-row">
+        <label>严重度</label>
+        <select id="rc-level-${reviewId}-${rcIdx}">
+          ${[1,2,3,4,5].map(l => '<option value="' + l + '"' + (l === rc.level ? ' selected' : '') + '>' + l + '级' + (l >= 4 ? '(严重)' : l <= 2 ? '(轻微)' : '(一般)') + '</option>').join('')}
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-ghost btn-sm" onclick="this.closest('.item-edit-form').remove()">取消</button>
+        <button class="btn btn-primary btn-sm" onclick="submitRootCause('${reviewId}', ${rcIdx})">保存</button>
+      </div>
+    </div>
+  `;
+  container.insertAdjacentHTML('beforeend', formHtml);
+}
+
+function submitRootCause(reviewId, rcIdx) {
+  console.log('submitRootCause called', reviewId, rcIdx);
+  const review = currentCampaign.reviews.find(r => r.id === reviewId);
+  if (!review) { console.error('未找到review'); return; }
+  const dimVal = document.getElementById('rc-dim-' + reviewId + '-' + rcIdx).value;
+  const textVal = document.getElementById('rc-text-' + reviewId + '-' + rcIdx).value;
+  const levelVal = parseInt(document.getElementById('rc-level-' + reviewId + '-' + rcIdx).value);
+  console.log('保存数据:', dimVal, textVal, levelVal);
+  review.rootCauses[rcIdx] = {
+    dim: dimVal,
+    text: textVal,
+    level: levelVal
+  };
+  saveData();
+  renderReview();
+  showToast('根因已更新', 'success');
+}
+
+async function deleteRootCause(reviewId, rcIdx) {
+  const ok = await showConfirm('确定要删除这条根因分析吗？');
+  if (!ok) return;
+  const review = currentCampaign.reviews.find(r => r.id === reviewId);
+  if (!review) return;
+  review.rootCauses.splice(rcIdx, 1);
+  saveData();
+  renderReview();
+  showToast('根因已删除', 'success');
+}
+
+function addRootCause(reviewId) {
+  const review = currentCampaign.reviews.find(r => r.id === reviewId);
+  if (!review) return;
+  if (!review.rootCauses) review.rootCauses = [];
+  const newIdx = review.rootCauses.length;
+  const dims = ['体验', '流程', '制度', '工具', '绩效', '能力', '组织'];
+  const listEl = document.getElementById('rc-list-' + reviewId);
+  const formHtml = `
+    <div class="root-cause-item" id="rc-${reviewId}-${newIdx}">
+      <span class="dim-tag">体验</span>
+      <span class="cause-text"><em style="color:var(--text3)">新增根因...</em></span>
+      <div class="level-bar">${[1,2,3,4,5].map(l => '<div class="level-pip"></div>').join('')}</div>
+      <button class="edit-del-btn" onclick="editRootCause('${reviewId}', ${newIdx})" title="编辑">✏️</button>
+      <button class="edit-del-btn" onclick="deleteRootCause('${reviewId}', ${newIdx})" title="删除">🗑️</button>
+      <div class="item-edit-form">
+        <div class="form-row">
+          <label>维度</label>
+          <select id="rc-dim-${reviewId}-${newIdx}">
+            ${dims.map(d => '<option value="' + d + '">' + d + '</option>').join('')}
+          </select>
+        </div>
+        <div class="form-row">
+          <label>根因</label>
+          <textarea id="rc-text-${reviewId}-${newIdx}" placeholder="请输入根因分析..."></textarea>
+        </div>
+        <div class="form-row">
+          <label>严重度</label>
+          <select id="rc-level-${reviewId}-${newIdx}">
+            ${[1,2,3,4,5].map(l => '<option value="' + l + '">' + l + '级' + (l >= 4 ? '(严重)' : l <= 2 ? '(轻微)' : '(一般)') + '</option>').join('')}
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn btn-ghost btn-sm" onclick="deleteNewRootCause('${reviewId}', ${newIdx})">取消</button>
+          <button class="btn btn-primary btn-sm" onclick="submitNewRootCause('${reviewId}', ${newIdx})">保存</button>
+        </div>
+      </div>
+    </div>
+  `;
+  listEl.insertAdjacentHTML('beforeend', formHtml);
+  review.rootCauses.push({ dim: '体验', text: '', level: 3 });
+}
+
+function submitNewRootCause(reviewId, rcIdx) {
+  const review = currentCampaign.reviews.find(r => r.id === reviewId);
+  if (!review) return;
+  review.rootCauses[rcIdx] = {
+    dim: document.getElementById('rc-dim-' + reviewId + '-' + rcIdx).value,
+    text: document.getElementById('rc-text-' + reviewId + '-' + rcIdx).value,
+    level: parseInt(document.getElementById('rc-level-' + reviewId + '-' + rcIdx).value)
+  };
+  saveData();
+  renderReview();
+  showToast('根因已添加', 'success');
+}
+
+function deleteNewRootCause(reviewId, rcIdx) {
+  const review = currentCampaign.reviews.find(r => r.id === reviewId);
+  if (!review) return;
+  review.rootCauses.splice(rcIdx, 1);
+  renderReview();
+}
+
+// 解决方案编辑
+function editSolution(reviewId, solIdx) {
+  const review = currentCampaign.reviews.find(r => r.id === reviewId);
+  if (!review) { console.error('未找到review:', reviewId); return; }
+  const sol = review.solutions[solIdx];
+  if (!sol) { console.error('未找到solution:', solIdx); return; }
+
+  const container = document.getElementById('sol-' + reviewId + '-' + solIdx);
+  if (!container) { console.error('未找到container'); return; }
+  const existingForm = container.querySelector('.item-edit-form');
+  if (existingForm) { existingForm.remove(); return; }
+
+  const dims = ['体验', '流程', '制度', '工具', '绩效', '能力', '组织'];
+  const depts = DEPTS.map(d => '<option value="' + d.id + '"' + (d.id === sol.dept ? ' selected' : '') + '>' + d.icon + ' ' + d.name + '</option>').join('');
+  const formHtml = `
+    <div class="item-edit-form">
+      <div class="form-row">
+        <label>维度</label>
+        <select id="sol-dim-${reviewId}-${solIdx}">
+          ${dims.map(d => '<option value="' + d + '"' + (d === sol.dim ? ' selected' : '') + '>' + d + '</option>').join('')}
+        </select>
+      </div>
+      <div class="form-row">
+        <label>方案</label>
+        <textarea id="sol-text-${reviewId}-${solIdx}">${(sol.text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
+      </div>
+      <div class="form-row">
+        <label>部门</label>
+        <select id="sol-dept-${reviewId}-${solIdx}">${depts}</select>
+      </div>
+      <div class="form-row">
+        <label>优先级</label>
+        <select id="sol-priority-${reviewId}-${solIdx}">
+          <option value="high"${sol.priority === 'high' ? ' selected' : ''}>高优</option>
+          <option value="medium"${sol.priority === 'medium' ? ' selected' : ''}>中优</option>
+          <option value="low"${sol.priority === 'low' ? ' selected' : ''}>低优</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-ghost btn-sm" onclick="this.closest('.item-edit-form').remove()">取消</button>
+        <button class="btn btn-primary btn-sm" onclick="submitSolution('${reviewId}', ${solIdx})">保存</button>
+      </div>
+    </div>
+  `;
+  container.insertAdjacentHTML('beforeend', formHtml);
+}
+
+function submitSolution(reviewId, solIdx) {
+  const review = currentCampaign.reviews.find(r => r.id === reviewId);
+  if (!review) return;
+  review.solutions[solIdx] = {
+    dim: document.getElementById('sol-dim-' + reviewId + '-' + solIdx).value,
+    text: document.getElementById('sol-text-' + reviewId + '-' + solIdx).value,
+    dept: document.getElementById('sol-dept-' + reviewId + '-' + solIdx).value,
+    priority: document.getElementById('sol-priority-' + reviewId + '-' + solIdx).value,
+    tasks: review.solutions[solIdx].tasks || []
+  };
+  saveData();
+  renderReview();
+  showToast('解决方案已更新', 'success');
+}
+
+async function deleteSolution(reviewId, solIdx) {
+  const ok = await showConfirm('确定要删除这条解决方案吗？');
+  if (!ok) return;
+  const review = currentCampaign.reviews.find(r => r.id === reviewId);
+  if (!review) return;
+  review.solutions.splice(solIdx, 1);
+  saveData();
+  renderReview();
+  showToast('解决方案已删除', 'success');
+}
+
+function addSolution(reviewId) {
+  const review = currentCampaign.reviews.find(r => r.id === reviewId);
+  if (!review) return;
+  if (!review.solutions) review.solutions = [];
+  const newIdx = review.solutions.length;
+  const dims = ['体验', '流程', '制度', '工具', '绩效', '能力', '组织'];
+  const depts = DEPTS.map(d => '<option value="' + d.id + '">' + d.icon + ' ' + d.name + '</option>').join('');
+  const listEl = document.getElementById('sol-list-' + reviewId);
+  const formHtml = `
+    <div class="solution-item" id="sol-${reviewId}-${newIdx}">
+      <div class="sol-info">
+        <div class="item-edit-form">
+          <div class="form-row">
+            <label>维度</label>
+            <select id="sol-dim-${reviewId}-${newIdx}">
+              ${dims.map(d => '<option value="' + d + '">' + d + '</option>').join('')}
+            </select>
+          </div>
+          <div class="form-row">
+            <label>方案</label>
+            <textarea id="sol-text-${reviewId}-${newIdx}" placeholder="请输入解决方案..."></textarea>
+          </div>
+          <div class="form-row">
+            <label>部门</label>
+            <select id="sol-dept-${reviewId}-${newIdx}">${depts}</select>
+          </div>
+          <div class="form-row">
+            <label>优先级</label>
+            <select id="sol-priority-${reviewId}-${newIdx}">
+              <option value="high">高优</option>
+              <option value="medium" selected>中优</option>
+              <option value="low">低优</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <button class="btn btn-ghost btn-sm" onclick="deleteNewSolution('${reviewId}', ${newIdx})">取消</button>
+            <button class="btn btn-primary btn-sm" onclick="submitNewSolution('${reviewId}', ${newIdx})">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  listEl.insertAdjacentHTML('beforeend', formHtml);
+  review.solutions.push({ dim: '体验', text: '', dept: 'market', priority: 'medium', tasks: [] });
+}
+
+function submitNewSolution(reviewId, solIdx) {
+  const review = currentCampaign.reviews.find(r => r.id === reviewId);
+  if (!review) return;
+  review.solutions[solIdx] = {
+    dim: document.getElementById('sol-dim-' + reviewId + '-' + solIdx).value,
+    text: document.getElementById('sol-text-' + reviewId + '-' + solIdx).value,
+    dept: document.getElementById('sol-dept-' + reviewId + '-' + solIdx).value,
+    priority: document.getElementById('sol-priority-' + reviewId + '-' + solIdx).value,
+    tasks: []
+  };
+  saveData();
+  renderReview();
+  showToast('解决方案已添加', 'success');
+}
+
+function deleteNewSolution(reviewId, solIdx) {
+  const review = currentCampaign.reviews.find(r => r.id === reviewId);
+  if (!review) return;
+  review.solutions.splice(solIdx, 1);
+  renderReview();
+}
+
+// ============================================================
+// DETAIL PANEL
+// ============================================================
+function showDetail(type, id) {
+  const panel = document.getElementById('detailPanel');
+  panel.classList.remove('hidden');
+  const tierLabels = { hq:'🏢 总部端', region:'📍 区域端', store:'🏪 门店端' };
+  if (type === 'obj') {
+    const o = currentCampaign.objectives.find(x=>x.id===id);
+    if (!o) return;
+    const dept = DEPTS.find(d=>d.id===o.dept);
+    activeDetailId = id;
+    document.getElementById('dp-icon').textContent = o.icon;
+    document.getElementById('dp-title').textContent = o.title;
+    document.getElementById('dp-dept').textContent = dept?.name;
+    document.getElementById('dp-prog-val').textContent = o.progress + '%';
+    document.getElementById('dp-prog-bar').style.width = o.progress + '%';
+    const fillColor = o.progress > 60 ? 'var(--green)' : o.progress > 30 ? 'var(--gold)' : 'var(--accent)';
+    document.getElementById('dp-prog-val').style.color = fillColor;
+    document.getElementById('dp-prog-bar').style.background = fillColor;
+    document.getElementById('dp-kr-section').querySelector('.dp-section-title').textContent = (o.level === 'ksf') ? '结果指标' : '关键结果';
+    document.getElementById('dp-kr-list').innerHTML = (o.level === 'ksf' && o.resultMetric)
+      ? `<div class="dp-action-item">
+          <div style="font-size:18px">📊</div>
+          <div><div class="dp-action-text">${o.resultMetric.text}</div>
+          <div class="dp-action-owner" style="color:var(--teal);font-weight:600">${o.resultMetric.val}</div></div>
+        </div>`
+      : o.krs.map(kr=>`
+      <div class="dp-action-item">
+        <div style="font-size:18px">🔑</div>
+        <div><div class="dp-action-text">${kr.text}</div>
+        <div class="dp-action-owner" style="color:var(--teal);font-weight:600">${kr.val}</div></div>
+      </div>`).join('');
+    const relatedActions = currentCampaign.actions.filter(a=>a.objId===id);
+    document.getElementById('dp-actions-list').innerHTML = relatedActions.map(a=>{
+      const statusIcon = { done:'✅', doing:'🔵', risk:'⚠️', todo:'⬜' }[a.status];
+      return `<div class="dp-action-item">
+        <div class="dp-action-check ${a.status==='done'?'checked':''}" onclick="toggleAction('${a.id}')">
+          ${a.status==='done'?'✓':''}
+        </div>
+        <div><div class="dp-action-text">${statusIcon} ${a.title}</div>
+        <div class="dp-action-owner">👤 ${a.owner} &nbsp; 📅 ${a.due}</div></div>
+      </div>`;
+    }).join('');
+    renderOKR();
+  } else if (type === 'action') {
+    const a = currentCampaign.actions.find(x=>x.id===id);
+    if (!a) return;
+    const dept = DEPTS.find(d=>d.id===a.dept);
+    document.getElementById('dp-icon').textContent = dept?.icon || '📋';
+    document.getElementById('dp-title').textContent = a.title;
+    document.getElementById('dp-dept').textContent = `${dept?.name} · 👤 ${a.owner} · ${tierLabels[a.tier||'hq'] || '🏢 总部端'}`;
+    document.getElementById('dp-prog-val').textContent = { done:'100%', doing:'50%', risk:'30%', todo:'0%' }[a.status];
+    const pct = parseInt(document.getElementById('dp-prog-val').textContent);
+    document.getElementById('dp-prog-bar').style.width = pct + '%';
+    document.getElementById('dp-kr-list').innerHTML = `<div style="font-size:13px;color:var(--text2)">截止日期: ${a.due}</div>`;
+    document.getElementById('dp-actions-list').innerHTML = `
+      <div style="font-size:13px;color:var(--text2);margin-bottom:12px">关联目标: ${currentCampaign.objectives.find(o=>o.id===a.objId)?.title || '—'}</div>
+      <button onclick="deleteAction('${a.id}')" style="width:100%;padding:8px;background:rgba(233,69,96,.08);border:1px solid rgba(233,69,96,.3);border-radius:8px;color:#e94560;cursor:pointer;font-size:13px;font-weight:500;transition:background .15s" onmouseover="this.style.background='rgba(233,69,96,.18)'" onmouseout="this.style.background='rgba(233,69,96,.08)'">🗑️ 删除此行动计划</button>
+    `;
+  }
+}
+function closeDetail() {
+  document.getElementById('detailPanel').classList.add('hidden');
+  activeDetailId = null;
+  renderOKR();
+}
+function toggleAction(id) {
+  const a = currentCampaign.actions.find(x=>x.id===id);
+  if (a) { a.status = a.status==='done' ? 'doing' : 'done'; updateCounts(); showDetail('obj', a.objId); renderMatrix(); renderDashboard(); }
+}
+
+// ============================================================
+// CUSTOM CONFIRM
+// ============================================================
+let _confirmResolve = null;
+function showConfirm(msg) {
+  document.getElementById('confirmMsg').textContent = msg;
+  document.getElementById('confirmMask').style.display = 'flex';
+  return new Promise(resolve => { _confirmResolve = resolve; });
+}
+function resolveConfirm(ok) {
+  document.getElementById('confirmMask').style.display = 'none';
+  if (_confirmResolve) { _confirmResolve(ok); _confirmResolve = null; }
+}
+
+// ============================================================
+// DELETE ACTION
+// ============================================================
+function deleteAction(id) {
+  const idx = currentCampaign.actions.findIndex(x => x.id === id);
+  if (idx === -1) return;
+  const name = currentCampaign.actions[idx].title;
+  showConfirm(`确认删除行动计划「${name}」？此操作不可撤销。`).then(ok => {
+    if (!ok) return;
+    currentCampaign.actions.splice(idx, 1);
+    updateCounts();
+    if (activeDetailId === id) {
+      document.getElementById('detailPanel').classList.add('hidden');
+      activeDetailId = null;
+    }
+    switch (currentView) {
+      case 'okr':       renderOKR();       break;
+      case 'kr':        renderKR();        break;
+      case 'matrix':    renderMatrix();    break;
+      case 'gantt':     renderGantt();     break;
+      case 'dashboard': renderDashboard(); break;
+      case 'review':    renderReview();    break;
+      default:          renderAll();
+    }
+    showToast(`已删除：${name}`);
+  });
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+let currentModalType = '';
+function openModal(type, deptId, sceneId) {
+  currentModalType = type;
+  const overlay = document.getElementById('modalOverlay');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  overlay.classList.add('open');
+  if (type === 'addObjective') {
+    title.textContent = '新增战役目标';
+    body.innerHTML = `
+      <div class="form-group"><label class="form-label">层级</label>
+        <select class="form-select">
+          <option value="strategy">🏆 战略目标</option>
+          <option value="ksf" selected>📌 关键成功要素</option>
+          <option value="action">▶ 行动目标</option>
+        </select></div>
+      <div class="form-group"><label class="form-label">要素标题</label>
+        <input class="form-input" placeholder="输入关键成功要素标题..."></div>
+      <div class="form-group"><label class="form-label">要素描述</label>
+        <textarea class="form-textarea" placeholder="描述具体内容..."></textarea></div>
+      <div class="form-group"><label class="form-label">结果指标名称</label>
+        <input class="form-input" placeholder="如：品牌声量、试驾转化率..."></div>
+      <div class="form-group"><label class="form-label">结果指标目标值</label>
+        <input class="form-input" placeholder="如：6000万、25%..."></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">关联场景</label>
+          <select class="form-select">${SCENES.map(s=>`<option value="${s.id}">${s.icon} ${s.name}</option>`).join('')}</select></div>
+        <div class="form-group"><label class="form-label">负责部门</label>
+          <select class="form-select">${DEPTS.map(d=>`<option value="${d.id}">${d.icon} ${d.name}</option>`).join('')}</select></div>
+      </div>
+      <div class="form-group"><label class="form-label">完成状态</label>
+        <select class="form-select"><option>正常推进</option><option>存在风险</option><option>未开始</option></select></div>`;
+  } else {
+    title.textContent = '添加行动计划';
+    const ksfOptions = currentCampaign.objectives
+      .filter(o => o.level === 'ksf' || o.level === 'action')
+      .map(o => `<option value="${o.id}">${o.icon} ${o.title}</option>`)
+      .join('');
+    body.innerHTML = `
+      <div class="form-group"><label class="form-label">行动名称</label>
+        <input class="form-input" placeholder="输入行动名称..."></div>
+      <div class="form-group"><label class="form-label">关联关键成功要素</label>
+        <select class="form-select" id="action-obj-select">${ksfOptions}</select></div>
+      <div class="form-group"><label class="form-label">执行层级</label>
+        <select class="form-select" id="action-tier-select"><option value="hq">🏢 总部端</option><option value="region">📍 区域端</option><option value="store">🏪 门店端</option></select></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">负责部门</label>
+          <select class="form-select">${DEPTS.map(d=>`<option value="${d.id}" ${d.id===deptId?'selected':''}>${d.icon} ${d.name}</option>`).join('')}</select></div>
+        <div class="form-group"><label class="form-label">工作场景</label>
+          <select class="form-select">${SCENES.map(s=>`<option value="${s.id}" ${s.id===sceneId?'selected':''}>${s.icon} ${s.name}</option>`).join('')}</select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">负责人</label>
+          <input class="form-input" placeholder="负责人姓名"></div>
+        <div class="form-group"><label class="form-label">截止日期</label>
+          <input class="form-input" type="date"></div>
+      </div>
+      <div class="form-group"><label class="form-label">任务状态</label>
+        <select class="form-select"><option value="todo">未开始</option><option value="doing">进行中</option><option value="risk">有风险</option><option value="done">已完成</option></select></div>`;
+  }
+}
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function submitModal() {
+  const overlay = document.getElementById('modalOverlay');
+  const body = document.getElementById('modalBody');
+
+  // 处理从复盘生成行动计划
+  if (currentModalType === 'addActionFromReview') {
+    const title   = document.getElementById('gt-title')?.value.trim() || '';
+    const dept    = document.getElementById('gt-dept')?.value || DEPTS[0].id;
+    const scene   = document.getElementById('gt-scene')?.value || SCENES[0].id;
+    const tier    = document.getElementById('gt-tier')?.value || 'hq';
+    const ksfEl   = document.getElementById('action-obj-select');
+    const objId   = ksfEl ? ksfEl.value : '';
+    const owner   = document.getElementById('gt-owner')?.value.trim() || '';
+    const due     = document.getElementById('gt-due')?.value || '';
+    const status  = document.getElementById('gt-status')?.value || 'todo';
+
+    if (!title) {
+      showToast('请输入行动名称', 'error');
+      return;
+    }
+
+    const id = 'R_' + Date.now();
+    currentCampaign.actions.push({ id, title, dept, scene, status, owner, due, objId, krIdx:0, tier, fromReview: currentReviewContext?.reviewId });
+
+    // 更新复盘中的任务关联
+    if (currentReviewContext) {
+      const { reviewId, solIdx, sol } = currentReviewContext;
+      const review = currentCampaign.reviews.find(r => r.id === reviewId);
+      if (review && review.solutions[solIdx]) {
+        if (!review.solutions[solIdx].tasks) review.solutions[solIdx].tasks = [];
+        review.solutions[solIdx].tasks.push({ title, owner, due });
+      }
+    }
+
+    closeModal();
+    updateCounts();
+    saveData();
+    renderReview();
+    showToast('行动计划已生成', 'success');
+    currentReviewContext = null;
+    return;
+  }
+
+  if (currentModalType === 'addObjective') {
+    const selects = body.querySelectorAll('.form-select');
+    const level   = selects[0] ? selects[0].value : 'ksf';
+    const title   = body.querySelector('.form-input[placeholder*="标题"]')?.value.trim();
+    const desc    = body.querySelector('.form-textarea')?.value.trim();
+    const metricText = body.querySelector('.form-input[placeholder*="名称"]')?.value.trim() || '';
+    const metricVal  = body.querySelector('.form-input[placeholder*="目标值"]')?.value.trim() || '';
+    const sceneId = selects[1] ? selects[1].value : '';
+    const deptId  = selects[2] ? selects[2].value : DEPTS[0].id;
+    const statusMap = { '正常推进':'on-track', '存在风险':'at-risk', '未开始':'delayed' };
+    const statusRaw = body.querySelectorAll('.form-select')[3]?.value || '正常推进';
+    const status   = statusMap[statusRaw] || 'on-track';
+
+    if (!title) {
+      closeModal();
+      showToast('请填写要素标题', 'error');
+      return;
+    }
+
+    const icons = { strategy:'🏆', ksf:'📌', action:'▶' };
+    const newObj = {
+      id: 'OBJ_' + Date.now(),
+      level,
+      icon: icons[level] || '📌',
+      title,
+      desc: desc || '',
+      dept: deptId,
+      status,
+      progress: 0,
+      sceneId: level === 'ksf' ? sceneId : undefined,
+      resultMetric: metricText ? { text: metricText, val: metricVal } : null,
+      krs: []
+    };
+    currentCampaign.objectives.push(newObj);
+    closeModal();
+    renderAll();
+    updateCounts();
+    showToast('关键成功要素已添加', 'success');
+    return;
+  }
+
+  // 读取 addAction 表单
+  overlay.classList.remove('open');
+  const titleEl   = body.querySelector('.form-input[placeholder*="行动名称"]');
+  const ksfEl     = document.getElementById('action-obj-select');
+  const tierEl    = document.getElementById('action-tier-select');
+  const allSelects = body.querySelectorAll('.form-select');
+  // selects order: [0]=obj-select, [1]=tier-select, [2]=dept, [3]=scene, [4]=status
+  const deptEl    = allSelects[2];
+  const sceneEl   = allSelects[3];
+  const ownerEl   = body.querySelector('.form-input[placeholder*="负责人"]');
+  const dateEl    = body.querySelector('input[type="date"]');
+  const statusEl  = allSelects[4];
+
+  const title   = titleEl   ? titleEl.value.trim()   : '';
+  const dept    = deptEl    ? deptEl.value            : DEPTS[0].id;
+  const scene   = sceneEl   ? sceneEl.value           : SCENES[0].id;
+  const objId   = ksfEl     ? ksfEl.value             : '';
+  const tier    = tierEl    ? tierEl.value            : 'hq';
+  const owner   = ownerEl   ? ownerEl.value.trim()    : '';
+  const due     = dateEl    ? dateEl.value            : '';
+  const status  = statusEl  ? statusEl.value          : 'todo';
+
+  if (!title) {
+    showToast('请输入行动名称', 'error');
+    return;
+  }
+
+  // 生成唯一ID
+  const id = 'A' + Date.now().toString().slice(-6);
+
+  // 写入数据
+  currentCampaign.actions.push({ id, title, dept, scene, status, owner, due, objId, krIdx:0, tier });
+
+  // 更新计数
+  updateCounts();
+
+  // 刷新当前视图
+  switch (currentView) {
+    case 'okr':     renderOKR();     break;
+    case 'matrix':  renderMatrix(); break;
+    case 'gantt':   renderGantt();  break;
+    case 'dashboard': renderDashboard(); break;
+    case 'review':  renderReview(); break;
+  }
+
+  showToast('行动计划已添加', 'success');
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = (type==='success'?'✅ ':'⚠️ ') + msg;
+  t.className = `toast ${type} show`;
+  setTimeout(()=>{ t.classList.remove('show'); }, 2500);
+}
+
+// ============================================================
+// SAVE / LOAD DATA
+// ============================================================
+function saveData() {
+  try {
+    const data = CAMPAIGNS.map(c => ({
+      id: c.id,
+      name: c.name,
+      period: c.period,
+      kpis: c.kpis,
+      scenes: c.scenes,
+      objectives: c.objectives,
+      actions: c.actions,
+      reviews: c.reviews
+    }));
+    localStorage.setItem('brand-sync-campaigns', JSON.stringify(data));
+    console.log('数据已保存', new Date().toLocaleTimeString());
+  } catch(e) {
+    console.error('保存失败:', e);
+  }
+}
+
+function loadData() {
+  try {
+    const saved = localStorage.getItem('brand-sync-campaigns');
+    if (saved) {
+      const data = JSON.parse(saved);
+      // 部门ID迁移映射：旧ID → 新ID
+      const deptMigration = {
+        'brand': 'market', 'product': 'gtm', 'social': 'market',
+        'training': 'quality', 'salesvc': 'usersvc'
+      };
+      const migrateDept = d => deptMigration[d] || d;
+      data.forEach(savedCampaign => {
+        const original = CAMPAIGNS.find(c => c.id === savedCampaign.id);
+        if (original) {
+          // 迁移旧部门ID
+          if (savedCampaign.objectives) savedCampaign.objectives.forEach(o => { if(o.dept) o.dept = migrateDept(o.dept); });
+          if (savedCampaign.actions) savedCampaign.actions.forEach(a => {
+            if(a.dept) a.dept = migrateDept(a.dept);
+            if(!a.tier) a.tier = 'hq';
+          });
+          if (savedCampaign.reviews) savedCampaign.reviews.forEach(r => {
+            if (r.rootCauses) r.rootCauses.forEach(rc => { if(rc.dept) rc.dept = migrateDept(rc.dept); });
+            if (r.solutions) r.solutions.forEach(sol => { if(sol.dept) sol.dept = migrateDept(sol.dept); });
+          });
+          Object.assign(original, savedCampaign);
+        }
+      });
+      // 保存迁移后的数据
+      localStorage.setItem('brand-sync-campaigns', JSON.stringify(data));
+    }
+  } catch(e) {
+    console.error('加载失败:', e);
+  }
+}
+
+// ============================================================
+// BOOT
+// ============================================================
+init();
+</script>
+</body>
+</html>
